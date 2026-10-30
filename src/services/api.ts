@@ -108,6 +108,9 @@ export interface ApiStats {
   offers: {
     active_offers: string;
     total_offers: string;
+    expired_offers?: string;
+    rejected_offers?: string;
+    pending_candidates?: string;
     llm_valid: string;
     rule_failed: string;
     llm_scored: string;
