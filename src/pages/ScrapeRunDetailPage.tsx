@@ -12,7 +12,7 @@ import Spinner from '@cloudscape-design/components/spinner';
 import Table from '@cloudscape-design/components/table';
 import PageLayout from '../components/PageLayout';
 import { api, type ApiOffer } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 function runStatusType(status: string) {
   if (status === 'completed') return 'success' as const;

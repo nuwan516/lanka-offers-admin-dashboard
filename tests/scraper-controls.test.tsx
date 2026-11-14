@@ -24,7 +24,11 @@ function mockScraperPage(active: unknown[] = []) {
 
 async function openPage() {
   renderApp('/run-scraper?bank=hnb');
-  return screen.findByRole('button', { name: /Start scrape \(HNB\)/ });
+  return screen.findByRole(
+    'button',
+    { name: /Start scrape \(HNB\)/ },
+    { timeout: 5_000 },
+  );
 }
 
 describe('Authorized scrape', () => {

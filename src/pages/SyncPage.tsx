@@ -10,7 +10,7 @@ import Spinner from '@cloudscape-design/components/spinner';
 import Table from '@cloudscape-design/components/table';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import { api, type ApiBulkSyncSummary } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 export default function SyncPage() {

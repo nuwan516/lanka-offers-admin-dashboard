@@ -12,5 +12,11 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
     testTimeout: 15_000,
+    // Cloudscape + jsdom workers are expensive on the Windows development
+    // environment, and thread workers can stall before test collection. A
+    // single fork is deterministic here; production builds remain unaffected.
+    pool: 'forks',
+    maxWorkers: 1,
+    fileParallelism: false,
   },
 })

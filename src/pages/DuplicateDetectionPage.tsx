@@ -16,7 +16,7 @@ import FormField from '@cloudscape-design/components/form-field';
 import Input from '@cloudscape-design/components/input';
 import PageLayout from '../components/PageLayout';
 import { api, type ApiDuplicateCandidate } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 const CLASSIFICATION_TYPE: Record<string, 'error' | 'warning' | 'info' | 'success'> = {
   EXACT_DUPLICATE: 'error', LIKELY_DUPLICATE: 'warning', CROSS_BANK_SIMILAR: 'info', NOT_DUPLICATE: 'success',

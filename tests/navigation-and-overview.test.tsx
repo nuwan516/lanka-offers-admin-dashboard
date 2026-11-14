@@ -2,7 +2,7 @@ import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
-  apiDown, expectNoUnmockedRequests, json, mockApi, mockOverview, renderApp, statsFixture,
+  apiDown, expectNoUnmockedRequests, mockApi, mockOverview, renderApp, statsFixture,
 } from './helpers';
 
 describe('navigation', () => {

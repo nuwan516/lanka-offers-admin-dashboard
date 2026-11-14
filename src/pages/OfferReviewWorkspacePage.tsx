@@ -17,7 +17,7 @@ import Badge from '@cloudscape-design/components/badge';
 import PageLayout from '../components/PageLayout';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { api } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 // Dot-path -> label for the small set of fields admins can correct.
 const EDITABLE_FIELDS: Array<{ path: string; label: string }> = [

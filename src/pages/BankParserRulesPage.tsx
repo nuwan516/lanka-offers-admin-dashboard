@@ -27,7 +27,7 @@ import type {
   ApiGoldenRunResult,
   ApiGoldenTestResultItem,
 } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 
 const BANKS = ['hnb', 'boc', 'sampath', 'ndb', 'dfcc', 'seylan', 'peoples', 'pabc', 'nsb', 'combank'] as const;

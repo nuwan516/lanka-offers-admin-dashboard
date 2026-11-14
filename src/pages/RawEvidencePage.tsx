@@ -9,7 +9,7 @@ import Button from '@cloudscape-design/components/button';
 import ExpandableSection from '@cloudscape-design/components/expandable-section';
 import PageLayout from '../components/PageLayout';
 import { api, type ApiOffer } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 const PAGE_SIZE = 10;
 

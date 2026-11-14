@@ -8,7 +8,7 @@ import Select from '@cloudscape-design/components/select';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import Button from '@cloudscape-design/components/button';
 import { api, type ApiOffer } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 export default function StagingPage() {

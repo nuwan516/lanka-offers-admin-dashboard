@@ -9,7 +9,7 @@ import Spinner from '@cloudscape-design/components/spinner';
 import Table from '@cloudscape-design/components/table';
 import { useNavigate } from 'react-router-dom';
 import { api, type ApiValidationReport } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 export default function ValidationPage() {

@@ -20,7 +20,7 @@ import Badge from '@cloudscape-design/components/badge';
 import PageLayout from '../components/PageLayout';
 import { useNavigate } from 'react-router-dom';
 import { api, type ApiBacktestResult, type ApiCustomRule, type ApiRuleTestResult } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 // ─── Operator catalogue ───────────────────────────────────────────────────────
 

@@ -8,7 +8,7 @@ import Button from '@cloudscape-design/components/button';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type ApiOffer } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 interface MerchantRow {

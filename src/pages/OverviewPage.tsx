@@ -12,7 +12,7 @@ import Spinner from '@cloudscape-design/components/spinner';
 import Table from '@cloudscape-design/components/table';
 import Badge from '@cloudscape-design/components/badge';
 import { api, type ApiScrapeRun, type ApiBankSummary, type ApiGeoStats } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 /** Postgres counts arrive as strings; null means "not reported", never 0. */

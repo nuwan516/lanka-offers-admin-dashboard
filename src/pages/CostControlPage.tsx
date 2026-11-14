@@ -14,7 +14,7 @@ import Cards from '@cloudscape-design/components/cards';
 import TextFilter from '@cloudscape-design/components/text-filter';
 import ExpandableSection from '@cloudscape-design/components/expandable-section';
 import { api, type ApiCostControlService } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 const STATE_TO_INDICATOR: Record<ApiCostControlService['state'], 'success' | 'warning' | 'error'> = {

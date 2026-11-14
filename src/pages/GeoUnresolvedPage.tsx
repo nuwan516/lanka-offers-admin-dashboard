@@ -13,7 +13,7 @@ import Select from '@cloudscape-design/components/select';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import PageLayout from '../components/PageLayout';
 import { api } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 function classifyLocation(rawLoc?: string | null, title?: string, merchant?: string | null): {
   type: 'ONLINE_ONLY' | 'NATIONWIDE' | 'AMBIGUOUS' | 'UNRESOLVED_SPECIFIC';

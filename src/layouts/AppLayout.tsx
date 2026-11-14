@@ -8,7 +8,7 @@ import Box from '@cloudscape-design/components/box';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Link from '@cloudscape-design/components/link';
 import { api } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import { useTheme } from '../hooks/useTheme';
 
 // Grouped by operator workflow: decide on offers first, then manage how data gets in.

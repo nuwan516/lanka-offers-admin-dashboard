@@ -13,7 +13,7 @@ import Alert from '@cloudscape-design/components/alert';
 import Badge from '@cloudscape-design/components/badge';
 import Select from '@cloudscape-design/components/select';
 import { api, type ApiOffer, type ApiBulkSyncSummary } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 import PageLayout from '../components/PageLayout';
 
 const BANK_OPTIONS = [

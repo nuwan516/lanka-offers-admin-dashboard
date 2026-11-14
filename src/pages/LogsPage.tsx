@@ -16,7 +16,7 @@ import Button from '@cloudscape-design/components/button';
 import ExpandableSection from '@cloudscape-design/components/expandable-section';
 import PageLayout from '../components/PageLayout';
 import { api, type ApiScrapeRun, type ApiLogEntry } from '../services/api';
-import { useApi } from '../services/use-api';
+import { useApi } from '../hooks/use-api';
 
 const BANK_OPTIONS = [
   { label: 'All banks', value: '' },
