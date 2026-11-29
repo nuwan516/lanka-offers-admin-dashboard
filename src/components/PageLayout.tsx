@@ -93,9 +93,8 @@ export default function PageLayout({
         {title}
       </Header>
 
-      {/* Global error alert */}
       {error && (
-        <Alert type="error" header="Error">
+        <Alert type="error" header="Unable to load this page" dismissible={false}>
           {error}
         </Alert>
       )}

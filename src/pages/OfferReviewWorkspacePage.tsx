@@ -18,6 +18,12 @@ import PageLayout from '../components/PageLayout';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { api } from '../services/api';
 import { useApi } from '../services/use-api';
+import {
+  findReviewQueueNeighbors,
+  loadReviewQueueNav,
+  reviewQueueHref,
+  type ReviewQueueNavContext,
+} from '../lib/review-queue-nav';
 
 // Dot-path -> label for the small set of fields admins can correct.
 const EDITABLE_FIELDS: Array<{ path: string; label: string }> = [
@@ -162,8 +168,19 @@ export default function OfferReviewWorkspacePage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | 'approve' | 'reject' | 'sendback' | 'disable' | 'publish'>(null);
+  const [queueNav, setQueueNav] = useState<ReviewQueueNavContext | null>(() => loadReviewQueueNav());
 
-  useEffect(() => { setDraft({}); }, [id]);
+  useEffect(() => { setDraft({}); setActionError(null); }, [id]);
+
+  useEffect(() => {
+    setQueueNav(loadReviewQueueNav());
+  }, [id]);
+
+  const neighbors = useMemo(
+    () => findReviewQueueNeighbors(id ?? '', queueNav),
+    [id, queueNav]
+  );
+  const queueHref = reviewQueueHref(queueNav);
 
   const candidate = data?.pendingCandidate ?? data?.rawOffer ?? null;
   const effective = useMemo(() => {
@@ -264,14 +281,35 @@ export default function OfferReviewWorkspacePage() {
     await runAction('revalidate', () => api.revalidate({ offerId: id }));
   }
 
-  if (loading) return <Box padding="xl" textAlign="center"><Spinner size="large" /></Box>;
+  if (loading) {
+    return (
+      <PageLayout
+        title="Offer review"
+        description="Loading offer workspace…"
+        breadcrumbs={[
+          { text: 'Review queue', href: '/review-queue' },
+          { text: 'Workspace', href: '#' },
+        ]}
+      >
+        <Box padding="xxl" textAlign="center"><Spinner size="large" /></Box>
+      </PageLayout>
+    );
+  }
   if (error || !data) {
     return (
-      <Alert type="error" header="Offer not found">
-        {error ?? 'The offer could not be loaded.'}
-        <br />
-        <Button variant="link" onClick={() => navigate('/offers')}>Back to offers</Button>
-      </Alert>
+      <PageLayout
+        title="Offer review"
+        breadcrumbs={[
+          { text: 'Review queue', href: '/review-queue' },
+          { text: 'Workspace', href: '#' },
+        ]}
+        error={error ?? 'The offer could not be loaded.'}
+        actions={<Button onClick={() => navigate('/review-queue')}>Back to review queue</Button>}
+      >
+        <Alert type="error" header="Offer not found">
+          Refresh the review queue and open the offer again.
+        </Alert>
+      </PageLayout>
     );
   }
 
@@ -289,13 +327,30 @@ export default function OfferReviewWorkspacePage() {
       title={String(offer.title)}
       description={`${String(offer.bank).toUpperCase()} · ${offer.unique_id} · source: ${String(offer.source_url ?? 'n/a')}`}
       breadcrumbs={[
-        { text: 'Review queue', href: '/review-queue' },
+        { text: 'Review queue', href: queueHref },
         { text: String(offer.title ?? offer.unique_id), href: '#' },
       ]}
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <StatusIndicator type={STATUS_TYPE[status] ?? 'info'}>{status}</StatusIndicator>
-          <Button onClick={() => navigate('/review-queue')}>Back to queue</Button>
+          {neighbors.total > 0 && neighbors.index >= 0 && (
+            <Box color="text-body-secondary" fontSize="body-s">
+              {neighbors.index + 1} / {neighbors.total}
+            </Box>
+          )}
+          <Button
+            disabled={!neighbors.prevId || busy !== null}
+            onClick={() => neighbors.prevId && navigate(`/offers/${neighbors.prevId}/review`)}
+          >
+            Previous
+          </Button>
+          <Button
+            disabled={!neighbors.nextId || busy !== null}
+            onClick={() => neighbors.nextId && navigate(`/offers/${neighbors.nextId}/review`)}
+          >
+            Next
+          </Button>
+          <Button onClick={() => navigate(queueHref)}>Back to queue</Button>
         </SpaceBetween>
       }
     >
@@ -403,11 +458,11 @@ export default function OfferReviewWorkspacePage() {
       </Grid>
 
       {data.diff.length > 0 && (
-        <Container header={<Header variant="h2" description="Published vs. scraped candidate vs. final effective value — unchanged fields are hidden">Field changes</Header>}>
+        <Container header={<Header variant="h2" description="Live published (scrape + approved overrides) vs scraped candidate vs final effective — unchanged fields are hidden">Field changes</Header>}>
           <Table
             columnDefinitions={[
               { id: 'field', header: 'Field', cell: d => d.field },
-              { id: 'published', header: 'Published', cell: d => hasPending ? fmt(d.publishedValue) : '—' },
+              { id: 'published', header: 'Published (live)', cell: d => hasPending ? fmt(d.publishedValue) : '—' },
               { id: 'scraped', header: 'Scraped', cell: d => (
                 <Box fontWeight={d.candidateChanged ? 'bold' : undefined}>{fmt(d.candidateValue)}</Box>
               ) },

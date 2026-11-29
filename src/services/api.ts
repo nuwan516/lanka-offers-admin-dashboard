@@ -5,6 +5,30 @@
 
 const BASE = '/api';
 
+function adminHeaders(): Record<string, string> {
+  const token = sessionStorage.getItem('lanka-offers-admin-token');
+  return token ? { 'X-Admin-Token': token } : {};
+}
+
+/** Normalize API error payloads (string | { message } | unknown) into a readable message. */
+function formatApiError(body: unknown, fallback: string): string {
+  if (body == null) return fallback;
+  if (typeof body === 'string') return body;
+  if (typeof body === 'object') {
+    const o = body as Record<string, unknown>;
+    if (typeof o.error === 'string') return o.error;
+    if (o.error && typeof o.error === 'object') {
+      const nested = o.error as Record<string, unknown>;
+      if (typeof nested.message === 'string') return nested.message;
+      if (typeof nested.code === 'string' && typeof nested.detail === 'string') {
+        return `${nested.code}: ${nested.detail}`;
+      }
+    }
+    if (typeof o.message === 'string') return o.message;
+  }
+  return fallback;
+}
+
 async function get<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
   const url = new URL(path, window.location.origin);
   url.pathname = BASE + url.pathname;
@@ -13,14 +37,14 @@ async function get<T>(path: string, params?: Record<string, string | number | un
       if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
     });
   }
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: adminHeaders() });
   const ct = res.headers.get('content-type') ?? '';
   if (!ct.includes('application/json')) {
     throw new Error('Admin API server is not running on port 3002. Start it with: npm run api in admin/api');
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error ?? res.statusText);
+    throw new Error(formatApiError(body, res.statusText));
   }
   return res.json();
 }
@@ -28,7 +52,7 @@ async function get<T>(path: string, params?: Record<string, string | number | un
 async function post<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(BASE + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...adminHeaders() },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const ct = res.headers.get('content-type') ?? '';
@@ -36,14 +60,14 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
     throw new Error('Admin API server is not running on port 3002. Start it with: npm run api in admin/api');
   }
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  if (!res.ok) throw new Error(formatApiError(data, res.statusText));
   return data;
 }
 
 async function patch<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(BASE + path, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...adminHeaders() },
     body: JSON.stringify(body),
   });
   const ct = res.headers.get('content-type') ?? '';
@@ -51,7 +75,7 @@ async function patch<T>(path: string, body: unknown): Promise<T> {
     throw new Error('Admin API server is not running on port 3002. Start it with: npm run api in admin/api');
   }
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  if (!res.ok) throw new Error(formatApiError(data, res.statusText));
   return data;
 }
 
@@ -357,7 +381,7 @@ export interface ApiGoldenRunResult {
 async function put<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(BASE + path, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...adminHeaders() },
     body: JSON.stringify(body),
   });
   const ct = res.headers.get('content-type') ?? '';
@@ -370,7 +394,7 @@ async function put<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function del<T>(path: string): Promise<T> {
-  const res = await fetch(BASE + path, { method: 'DELETE' });
+  const res = await fetch(BASE + path, { method: 'DELETE', headers: adminHeaders() });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? res.statusText);
   return data;
@@ -404,6 +428,8 @@ export interface ApiOfferReview {
   offer: ApiOffer & Record<string, unknown>;
   rawOffer: Record<string, unknown>;
   pendingCandidate: Record<string, unknown> | null;
+  /** Live published baseline (raw_offer + manual_override). Null for greenfield. */
+  publishedOffer?: Record<string, unknown> | null;
   pendingValidation: { rulePassed: boolean; ruleErrors: unknown[]; ruleWarnings: unknown[]; llmScore: number | null; llmValid: boolean | null } | null;
   validationReport?: ApiValidationReport | null;
   manualOverride: Record<string, unknown>;
@@ -411,6 +437,21 @@ export interface ApiOfferReview {
   diff: ApiFieldDiffEntry[];
   duplicates: ApiDuplicateCandidate[];
   history: ApiReviewHistoryEntry[];
+}
+
+export interface ApiBulkTransitionSummary {
+  action: 'APPROVE' | 'REJECT';
+  requested: number;
+  succeeded: number;
+  failed: number;
+  conflicts: number;
+  results: Array<{
+    offerId: string;
+    outcome: 'ok' | 'failed' | 'conflict';
+    fromStatus?: string;
+    toStatus?: string;
+    error?: string;
+  }>;
 }
 
 export type DuplicateClassification = 'NOT_DUPLICATE' | 'LIKELY_DUPLICATE' | 'EXACT_DUPLICATE' | 'CROSS_BANK_SIMILAR';
@@ -560,8 +601,27 @@ export const api = {
   // The Admin app is trusted, so it always requests `scope=admin` to see
   // every lifecycle state (staging/review/approved/etc). The public Flutter
   // app never sends this and only ever gets PUBLISHED offers back.
-  offers: (filters?: { bank?: string; status?: string; limit?: number; offset?: number; search?: string }) =>
-    get<{ items: ApiOffer[]; total: number; limit: number; offset: number }>('/offers', { ...filters, scope: 'admin' } as any),
+  offers: (filters?: {
+    bank?: string;
+    status?: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    view?: string;
+    hasPendingCandidate?: boolean;
+    changeStatus?: string;
+    rulePassed?: boolean;
+    geoStatus?: string;
+    maxLlmScore?: number;
+    locationScope?: string;
+    merchant?: string;
+  }) =>
+    get<{ items: ApiOffer[]; total: number; limit: number; offset: number }>('/offers', {
+      ...filters,
+      hasPendingCandidate: filters?.hasPendingCandidate !== undefined ? String(filters.hasPendingCandidate) as any : undefined,
+      rulePassed: filters?.rulePassed !== undefined ? String(filters.rulePassed) as any : undefined,
+      scope: 'admin',
+    } as any),
 
   offer: (id: string) =>
     get<ApiOffer>(`/offers/${id}`, { scope: 'admin' }),
@@ -582,6 +642,20 @@ export const api = {
 
   transitionOffer: (id: string, action: OfferReviewAction, reason?: string, correction?: Record<string, unknown>, expectedUpdatedAt?: string) =>
     post<{ id: string; fromStatus: string; toStatus: string }>(`/offers/${id}/transition`, { action, reason, correction, expectedUpdatedAt }),
+
+  /** Bulk APPROVE / REJECT only — never publishes. */
+  bulkTransition: (
+    action: 'APPROVE' | 'REJECT',
+    offerIds: string[],
+    reason?: string,
+    expectedUpdatedAtById?: Record<string, string>,
+  ) =>
+    post<ApiBulkTransitionSummary>('/offers/bulk-transition', {
+      action,
+      offerIds,
+      reason,
+      expectedUpdatedAtById,
+    }),
 
   syncOffer: (id: string) =>
     post<{ offerId: string; outcome: string; reason?: string }>(`/sync/${id}`),
@@ -624,6 +698,18 @@ export const api = {
 
   banks: () =>
     get<{ items: ApiBankSummary[] }>('/banks'),
+
+  merchants: (limit = 200) =>
+    get<{
+      items: Array<{
+        name: string;
+        canonical_merchant: string | null;
+        offer_count: number;
+        bank_count: number;
+        observed_names: string[] | null;
+        observed_scopes: string[] | null;
+      }>;
+    }>('/merchants', { limit }),
 
   rules: () =>
     get<{ items: ApiRule[]; total: number }>('/rules'),
@@ -764,7 +850,92 @@ export const api = {
 
   runScheduleNow: (id: string, operator?: string) =>
     post<{ message: string; jobId: string; pid: number; bank: string }>(`/schedule/${id}/run-now`, { operator }),
+
+  // ── Consumer engagement (banners + push notifications) ───────────────────
+  banners: (params?: { placement?: string; includeInactive?: boolean }) =>
+    get<{ total: number; items: ApiBanner[] }>('/banners', {
+      placement: params?.placement,
+      includeInactive:
+        params?.includeInactive === undefined ? undefined : String(params.includeInactive),
+    } as any),
+
+  createBanner: (body: Partial<ApiBanner> & { title: string; placement: string }) =>
+    post<ApiBanner>('/banners', body),
+
+  updateBanner: (id: string, body: Partial<ApiBanner>) =>
+    patch<ApiBanner>(`/banners/${id}`, body),
+
+  deleteBanner: (id: string) => del<unknown>(`/banners/${id}`),
+
+  uploadBannerImage: (file: File) => uploadEngagementImage('/banners/upload-image', file),
+
+  notifications: (params?: { status?: string; limit?: number }) =>
+    get<{ total: number; items: ApiPushNotification[] }>('/notifications', params as any),
+
+  createNotification: (body: Partial<ApiPushNotification> & { title: string; body: string }) =>
+    post<ApiPushNotification>('/notifications', body),
+
+  updateNotification: (id: string, body: Partial<ApiPushNotification>) =>
+    patch<ApiPushNotification>(`/notifications/${id}`, body),
+
+  deleteNotification: (id: string) => del<unknown>(`/notifications/${id}`),
+
+  sendNotification: (id: string) =>
+    post<ApiPushNotification & { tokenCount?: number }>(`/notifications/${id}/send`),
+
+  uploadNotificationImage: (file: File) =>
+    uploadEngagementImage('/notifications/upload-image', file),
 };
+
+async function uploadEngagementImage(
+  path: string,
+  file: File
+): Promise<{ imageUrl: string; path: string; contentType: string }> {
+  const form = new FormData();
+  form.append('image', file);
+  const res = await fetch(BASE + path, {
+    method: 'POST',
+    headers: adminHeaders(),
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(formatApiError(data, res.statusText));
+  return data;
+}
+
+export interface ApiBanner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  ctaText: string | null;
+  ctaUrl: string | null;
+  placement: string;
+  activeFrom: string | null;
+  activeTo: string | null;
+  priority: number;
+  isActive: boolean;
+  targetAudience: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiPushNotification {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  deepLink: string | null;
+  audienceType: 'all' | 'banks' | 'categories';
+  audienceValues: string[];
+  status: string;
+  scheduledAt: string | null;
+  sentAt: string | null;
+  fcmMessageId: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface ApiScheduleEntry {
   id: string;

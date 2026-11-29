@@ -125,7 +125,26 @@ export const banksFixture = {
   ],
 };
 
-export const geoFixture = { totalOffers: 810, offersWithGeom: 600, offersWithoutGeom: 210, coveragePercent: 74.1, unresolved: 7 };
+export const geoFixture = {
+  totalOffers: 810,
+  offersWithGeom: 600,
+  offersWithoutGeom: 210,
+  coveragePercent: 74.1,
+  byBank: [
+    { bank: 'hnb', total: 448, withGeom: 300, coveragePercent: 67.0 },
+    { bank: 'boc', total: 46, withGeom: 30, coveragePercent: 65.2 },
+  ],
+  byLocationScope: [
+    { scope: 'SINGLE_VENUE', count: 400, withGeom: 380 },
+    { scope: 'ONLINE', count: 200, withGeom: 0 },
+    { scope: 'UNRESOLVED', count: 50, withGeom: 0 },
+  ],
+  geocodedOffers: 600,
+  unresolvedOffers: 7,
+  postgisGeometries: 600,
+  offerBranches: 720,
+  resolvedPercentage: 74,
+};
 
 export function mockOverview() {
   mockApi({

@@ -21,17 +21,17 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
       { type: 'link', text: 'Offers', href: '/offers' },
       { type: 'link', text: 'Duplicates', href: '/duplicates' },
       { type: 'link', text: 'Staging', href: '/staging' },
+      { type: 'link', text: 'Publish sync', href: '/sync' },
       { type: 'link', text: 'Sync queue', href: '/sync-queue' },
       { type: 'link', text: 'Sync history', href: '/sync-history' },
-      { type: 'link', text: 'Sync', href: '/sync' },
     ],
   },
   {
     type: 'section', text: 'Ingestion', items: [
-      { type: 'link', text: 'Scrape runs', href: '/runs' },
       { type: 'link', text: 'Run scraper', href: '/run-scraper' },
+      { type: 'link', text: 'Scrape runs', href: '/runs' },
+      { type: 'link', text: 'Active jobs', href: '/jobs' },
       { type: 'link', text: 'Schedule', href: '/schedule' },
-      { type: 'link', text: 'Jobs', href: '/jobs' },
       { type: 'link', text: 'Raw evidence', href: '/raw-evidence' },
     ],
   },
@@ -44,18 +44,24 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
     ],
   },
   {
-    type: 'section', text: 'Reference data', items: [
+    type: 'section', text: 'Locations & merchants', items: [
       { type: 'link', text: 'Merchants', href: '/merchants' },
-      { type: 'link', text: 'Banks', href: '/branches' },
+      { type: 'link', text: 'Branch coverage', href: '/branches' },
       { type: 'link', text: 'Geo map', href: '/geo-map' },
       { type: 'link', text: 'Unresolved locations', href: '/geo-unresolved' },
+    ],
+  },
+  {
+    type: 'section', text: 'Consumer engagement', items: [
+      { type: 'link', text: 'Banners', href: '/banners' },
+      { type: 'link', text: 'Notifications', href: '/notifications' },
     ],
   },
   {
     type: 'section', text: 'System', items: [
       { type: 'link', text: 'Logs', href: '/logs' },
       { type: 'link', text: 'Errors', href: '/errors' },
-      { type: 'link', text: 'Cost & budget tracker', href: '/cost-control' },
+      { type: 'link', text: 'Cost & budget', href: '/cost-control' },
       { type: 'link', text: 'Settings', href: '/settings' },
     ],
   },
@@ -150,26 +156,30 @@ export default function AppLayout() {
           >
             <SpaceBetween size="m">
               <Box>
-                <Box variant="h3">Quick links</Box>
+                <Box variant="h3">Operator shortcuts</Box>
                 <ul style={{ paddingLeft: '20px', marginTop: '8px' }}>
                   <li style={{ marginBottom: '8px' }}>
-                    <Link href="#" onClick={() => navigate('/runs')}>Scrape runs</Link>
+                    <Link href="#" onFollow={(e) => { e.preventDefault(); navigate('/review-queue'); }}>Review queue</Link>
                   </li>
                   <li style={{ marginBottom: '8px' }}>
-                    <Link href="#" onClick={() => navigate('/offers')}>All offers</Link>
+                    <Link href="#" onFollow={(e) => { e.preventDefault(); navigate('/run-scraper'); }}>Run scraper</Link>
                   </li>
                   <li style={{ marginBottom: '8px' }}>
-                    <Link href="#" onClick={() => navigate('/duplicates')}>Duplicate detection</Link>
+                    <Link href="#" onFollow={(e) => { e.preventDefault(); navigate('/sync'); }}>Publish sync</Link>
                   </li>
                   <li style={{ marginBottom: '8px' }}>
-                    <Link href="#" onClick={() => navigate('/settings')}>Settings</Link>
+                    <Link href="#" onFollow={(e) => { e.preventDefault(); navigate('/geo-unresolved'); }}>Unresolved geo</Link>
+                  </li>
+                  <li style={{ marginBottom: '8px' }}>
+                    <Link href="#" onFollow={(e) => { e.preventDefault(); navigate('/cost-control'); }}>Cost &amp; budget</Link>
                   </li>
                 </ul>
               </Box>
               <Box>
-                <Box variant="h3">Documentation</Box>
+                <Box variant="h3">Safety</Box>
                 <Box variant="p" color="text-body-secondary">
-                  View the architecture documentation for detailed information about the data pipeline.
+                  Public API only sees PUBLISHED + unexpired offers. Scrapes never overwrite manual overrides.
+                  Dry-run does not write to the database.
                 </Box>
               </Box>
             </SpaceBetween>

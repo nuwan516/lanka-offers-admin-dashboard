@@ -1,10 +1,11 @@
 /* Lanka Offers Admin – Design System */
+/* Prefer Cloudscape Amazon Ember / system stack — Inter only as soft fallback */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   /* AWS Cloudscape Tokens */
-  --aws-navy:          #0f1b2a;   /* AWS Top Navigation background */
-  --aws-orange:        #ff9900;   /* AWS brand orange accent */
+  --aws-navy:          #161d26;   /* Console top-nav */
+  --aws-orange:        #ec7211;   /* AWS squiggle orange */
   --aws-blue:          #0972d3;   /* Cloudscape interactive blue */
   --aws-blue-hover:    #033160;   /* Cloudscape hover state */
 
@@ -39,7 +40,7 @@
    * Tier 5 (Label / Meta):      Inter 500 14px — key-labels, timestamps, metadata, descriptions
    * Tier 6 (Micro / Badges):    Inter 600 13px — tooltips, hints, tag badges, status pills
    * ─────────────────────────────────────────────────────────────────────── */
-  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family-base: "Amazon Ember", "Helvetica Neue", Roboto, Arial, "Inter", sans-serif;
   --font-size-t1: 26px;
   --font-size-t2: 20px;
   --font-size-t3: 17px;

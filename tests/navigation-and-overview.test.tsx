@@ -10,7 +10,7 @@ describe('navigation', () => {
     mockOverview();
     renderApp('/');
 
-    for (const group of ['Review & publishing', 'Ingestion', 'Quality & rules', 'Reference data', 'System']) {
+    for (const group of ['Review & publishing', 'Ingestion', 'Quality & rules', 'Locations & merchants', 'System']) {
       expect(await screen.findByText(group)).toBeInTheDocument();
     }
     // Every old destination is still reachable.
@@ -111,6 +111,65 @@ describe('Overview when the admin API is unreachable', () => {
 
     expect(await screen.findByRole('button', { name: 'HNB' })).toBeInTheDocument();
     expectNoUnmockedRequests();
+  });
+});
+
+describe('Overview metric deep links', () => {
+  it('routes unresolved geo metric into the geo unresolved queue', async () => {
+    mockOverview();
+    mockApi({ 'GET /api/offers': { items: [], total: 0, limit: 300, offset: 0 } });
+    renderApp('/');
+
+    // stats.unresolved_geo = 7 — distinct from bank review backlog (12)
+    await userEvent.click(await screen.findByRole('button', { name: '7' }));
+    expect(await screen.findByRole('heading', { name: /unresolved/i })).toBeInTheDocument();
+  });
+
+  it('shows geo coverage numbers from the dashboard contract fields', async () => {
+    mockOverview();
+    renderApp('/');
+
+    expect(await screen.findByText('74.1%')).toBeInTheDocument();
+    expect(screen.getByText(/Scope mix:/)).toBeInTheDocument();
+    expect(screen.getByText(/ONLINE 200 \(0 pinned\)/)).toBeInTheDocument();
+  });
+});
+
+describe('Review queue URL filters', () => {
+  it('honors ?bank= from Overview bank drill-down', async () => {
+    mockApi({
+      'GET /api/offers': ({ url }) => {
+        expect(url.searchParams.get('bank')).toBe('hnb');
+        expect(url.searchParams.get('scope')).toBe('admin');
+        return { items: [], total: 0, limit: 25, offset: 0 };
+      },
+    });
+    renderApp('/review-queue?bank=hnb');
+
+    expect(await screen.findByText(/Filtered to bank/)).toBeInTheDocument();
+    expect(screen.getByText('HNB')).toBeInTheDocument();
+  });
+
+  it('sends ?view=staged to the server for pending-candidate triage', async () => {
+    mockApi({
+      'GET /api/offers': ({ url }) => {
+        expect(url.searchParams.get('view')).toBe('staged');
+        return {
+          items: [
+            {
+              id: '1', bank: 'hnb', title: 'Staged update', merchant_name: 'Cafe',
+              has_pending_candidate: true, change_status: 'CHANGED', rule_passed: true,
+              rule_errors: [], llm_score: 90, geo_status: 'resolved', db_status: 'PUBLISHED',
+              updated_at: '2026-10-18T05:00:00Z',
+            },
+          ],
+          total: 1, limit: 25, offset: 0,
+        };
+      },
+    });
+    renderApp('/review-queue?view=staged');
+
+    expect(await screen.findByText('Staged update')).toBeInTheDocument();
   });
 });
 

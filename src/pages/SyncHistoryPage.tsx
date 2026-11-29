@@ -5,68 +5,74 @@ import Box from '@cloudscape-design/components/box';
 import Table from '@cloudscape-design/components/table';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import Button from '@cloudscape-design/components/button';
-import { api, type ApiScrapeRun } from '../services/api';
+import { api, type ApiSyncRun } from '../services/api';
 import { useApi } from '../services/use-api';
 import PageLayout from '../components/PageLayout';
 
-function duration(run: ApiScrapeRun): string {
+function duration(run: ApiSyncRun): string {
   if (!run.finished_at) return '—';
   const ms = new Date(run.finished_at).getTime() - new Date(run.started_at).getTime();
   const s = Math.round(ms / 1000);
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
+function statusType(status: string): 'success' | 'error' | 'in-progress' | 'stopped' {
+  if (status === 'completed') return 'success';
+  if (status === 'failed') return 'error';
+  if (status === 'running') return 'in-progress';
+  return 'stopped';
+}
+
 export default function SyncHistoryPage() {
   const navigate = useNavigate();
-  const { data, loading, error, refetch } = useApi(() => api.runs({ status: 'completed', limit: 100 }), []);
+  const { data, loading, error, refetch } = useApi(() => api.syncRuns(100), []);
   const runs = data?.items ?? [];
 
   return (
     <PageLayout
       title="Sync history"
-      description="Completed scrape runs from Neon Postgres"
+      description="Publication sync runs — when approved offers were pushed live"
       counter={loading ? undefined : `(${runs.length})`}
       breadcrumbs={[{ text: 'Sync history', href: '/sync-history' }]}
       error={error}
       actions={
         <SpaceBetween direction="horizontal" size="xs">
-          <Button onClick={refetch}>Refresh</Button>
-          <Button onClick={() => navigate('/runs')}>All runs</Button>
+          <Button iconName="refresh" onClick={refetch}>Refresh</Button>
+          <Button onClick={() => navigate('/sync-queue')}>Sync queue</Button>
+          <Button variant="primary" onClick={() => navigate('/sync')}>Open sync</Button>
         </SpaceBetween>
       }
     >
-
       <Table
         loading={loading}
         loadingText="Loading sync history"
-        onRowClick={e => navigate(`/runs/${e.detail.item.id}`)}
         columnDefinitions={[
           {
-            id: 'bank', header: 'Bank', width: 90,
-            cell: (r: ApiScrapeRun) => <Box fontWeight="bold">{r.bank.toUpperCase()}</Box>,
-          },
-          {
-            id: 'started_at', header: 'Started',
-            cell: (r: ApiScrapeRun) => new Date(r.started_at).toLocaleString(),
+            id: 'started_at',
+            header: 'Started',
+            cell: (r: ApiSyncRun) => new Date(r.started_at).toLocaleString(),
           },
           { id: 'duration', header: 'Duration', cell: duration },
-          { id: 'offers_found', header: 'Found', cell: (r: ApiScrapeRun) => r.offers_found ?? '—' },
-          { id: 'offers_new', header: 'New', cell: (r: ApiScrapeRun) => r.offers_new ?? '—' },
-          { id: 'offers_changed', header: 'Changed', cell: (r: ApiScrapeRun) => r.offers_changed ?? '—' },
-          { id: 'offers_unchanged', header: 'Unchanged', cell: (r: ApiScrapeRun) => r.offers_unchanged ?? '—' },
           {
-            id: 'status', header: 'Status',
-            cell: (r: ApiScrapeRun) => <StatusIndicator type="success">{r.status}</StatusIndicator>,
+            id: 'status',
+            header: 'Status',
+            cell: (r: ApiSyncRun) => (
+              <StatusIndicator type={statusType(r.status)}>{r.status}</StatusIndicator>
+            ),
           },
-          { id: 'triggered_by', header: 'Triggered by', cell: (r: ApiScrapeRun) => r.triggered_by },
+          { id: 'published', header: 'Published', cell: (r: ApiSyncRun) => r.published_count ?? 0 },
+          { id: 'updated', header: 'Updated', cell: (r: ApiSyncRun) => r.updated_count ?? 0 },
+          { id: 'unchanged', header: 'Unchanged', cell: (r: ApiSyncRun) => r.unchanged_count ?? 0 },
+          { id: 'failed', header: 'Failed', cell: (r: ApiSyncRun) => r.failed_count ?? 0 },
+          { id: 'triggered_by', header: 'Triggered by', cell: (r: ApiSyncRun) => r.triggered_by ?? '—' },
         ]}
         items={runs}
         empty={
           <Box textAlign="center" color="inherit" padding={{ vertical: 'xxl' }}>
-            No completed sync runs. Run a scraper to generate history.
+            No publication sync runs yet. Approve offers, then run Sync.
           </Box>
         }
-        header={<Header variant="h2" counter={`(${runs.length})`}>Completed runs</Header>}
+        header={<Header variant="h2" counter={`(${runs.length})`}>Publication sync runs</Header>}
         variant="full-page"
         stickyHeader
       />

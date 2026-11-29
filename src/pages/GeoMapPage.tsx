@@ -11,6 +11,7 @@ import Table from '@cloudscape-design/components/table';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import Spinner from '@cloudscape-design/components/spinner';
 import Tabs from '@cloudscape-design/components/tabs';
+import Alert from '@cloudscape-design/components/alert';
 import { api, type ApiOffer } from '../services/api';
 import { useApi } from '../services/use-api';
 import LKMap, { type MapMarker } from '../components/LKMap';
@@ -101,17 +102,26 @@ function extractGeoMarkers(offers: ApiOffer[]): MapMarker[] {
         const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
         const existing = markerMap.get(key);
         if (existing) { existing.count = (existing.count ?? 1) + 1; }
-        else { markerMap.set(key, { lat, lng, label: name, count: 1, bank: o.bank }); }
+        else { markerMap.set(key, { lat, lng, label: name, count: 1, bank: o.bank, approximate: false }); }
       }
     }
-    // Fallback: merchant_location text → city lookup
+    // Fallback: merchant_location text → city centre. Approximate only — never exact.
     if (locs.length === 0 && o.merchant_location) {
       const coords = cityFromText(o.merchant_location);
       if (coords) {
-        const key = `${coords[0].toFixed(3)},${coords[1].toFixed(3)}`;
+        const key = `approx:${coords[0].toFixed(3)},${coords[1].toFixed(3)}`;
         const existing = markerMap.get(key);
         if (existing) { existing.count = (existing.count ?? 1) + 1; }
-        else { markerMap.set(key, { lat: coords[0], lng: coords[1], label: o.merchant_location, count: 1, bank: o.bank }); }
+        else {
+          markerMap.set(key, {
+            lat: coords[0],
+            lng: coords[1],
+            label: `${o.merchant_location} (approx. city centre)`,
+            count: 1,
+            bank: o.bank,
+            approximate: true,
+          });
+        }
       }
     }
   }
@@ -127,10 +137,11 @@ export default function GeoMapPage() {
     [bankFilter.value]
   );
 
-  const { data: geoStats, loading: geoStatsLoading } = useApi(() => api.geoStats(), []);
+  const { data: geoStats, loading: geoStatsLoading, error: geoStatsError } = useApi(() => api.geoStats(), []);
 
   const offers = useMemo(() => data?.items ?? [], [data?.items]);
   const markers = useMemo(() => extractGeoMarkers(offers), [offers]);
+  const approxCount = markers.filter((m) => m.approximate).length;
   const unresolved = offers.filter(o => !o.geo_locations?.length && (!o.merchant_location || !cityFromText(o.merchant_location)));
 
   const merchantLocationRows = useMemo(() => {
@@ -144,7 +155,7 @@ export default function GeoMapPage() {
   return (
     <PageLayout
       title="Geo Map"
-      description="Geographic distribution of bank offers — OpenStreetMap"
+      description="Geographic distribution of bank offers — exact pins from geo_locations; city-centre markers are labelled approximate"
       counter={loading ? undefined : `(${markers.length} mapped locations)`}
       breadcrumbs={[{ text: 'Geo map', href: '/geo-map' }]}
       actions={
@@ -183,11 +194,22 @@ export default function GeoMapPage() {
             </div>
           </ColumnLayout>
         ) : (
-          <Box>Unable to load geo statistics</Box>
+          <Alert type="warning" header="Unable to load geo statistics">
+            {geoStatsError ?? 'Geo coverage stats are unavailable.'}
+            {geoStatsError?.includes('does not exist')
+              ? ' Run npm run migrate in admin/api to create offer_branches.'
+              : ''}
+          </Alert>
         )}
       </Container>
 
       <Container header={<Header variant="h2">Map</Header>}>
+        {approxCount > 0 && (
+          <Alert type="warning">
+            {approxCount} marker{approxCount === 1 ? '' : 's'} use approximate city-centre coordinates from merchant text.
+            They are not exact branch pins and must not be treated as verified locations.
+          </Alert>
+        )}
         {loading ? (
           <Box textAlign="center" padding="xl"><Spinner size="large" /></Box>
         ) : markers.length === 0 ? (

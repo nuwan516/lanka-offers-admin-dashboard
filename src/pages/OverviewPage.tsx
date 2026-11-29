@@ -28,11 +28,29 @@ function fmtWhen(iso: string | null | undefined, fallback = '—'): string {
   return Number.isNaN(d.getTime()) ? fallback : d.toLocaleString();
 }
 
-function Metric({ label, value, loading }: { label: string; value: string | number; loading: boolean }) {
+function Metric({
+  label,
+  value,
+  loading,
+  onClick,
+}: {
+  label: string;
+  value: string | number;
+  loading: boolean;
+  onClick?: () => void;
+}) {
   return (
     <div>
       <Box variant="awsui-key-label">{label}</Box>
-      {loading ? <Spinner size="normal" /> : <Box variant="awsui-value-large">{value}</Box>}
+      {loading ? (
+        <Spinner size="normal" />
+      ) : onClick ? (
+        <Button variant="inline-link" onClick={onClick}>
+          <Box variant="awsui-value-large">{value}</Box>
+        </Button>
+      ) : (
+        <Box variant="awsui-value-large">{value}</Box>
+      )}
     </div>
   );
 }
@@ -42,7 +60,7 @@ export default function OverviewPage() {
   const { data: stats, loading, error, refetch } = useApi(() => api.stats(), []);
   const { data: banks, loading: banksLoading, error: banksError, refetch: refetchBanks } = useApi(() => api.banks(), []);
   const { data: runs, loading: runsLoading } = useApi(() => api.runs({ limit: 5 }), []);
-  const { data: geoStats, loading: geoStatsLoading } = useApi<ApiGeoStats>(() => api.geoStats(), []);
+  const { data: geoStats, loading: geoStatsLoading, error: geoStatsError } = useApi<ApiGeoStats>(() => api.geoStats(), []);
 
   const o = stats?.offers;
   const r = stats?.runs;
@@ -63,13 +81,20 @@ export default function OverviewPage() {
 
       <Container header={<Header variant="h2">Operations metrics</Header>}>
         <ColumnLayout columns={4} variant="text-grid">
-          <Metric label="Active published offers" value={o?.active_offers ?? '—'} loading={loading} />
+          <Metric
+            label="Active published offers"
+            value={o?.active_offers ?? '—'}
+            loading={loading}
+            onClick={() => navigate('/offers?status=PUBLISHED')}
+          />
           <div>
             <Box variant="awsui-key-label">Pending review / staging</Box>
             {loading ? <Spinner size="normal" /> : (
               <SpaceBetween direction="horizontal" size="xs" alignItems="center">
-                <Box variant="awsui-value-large">{o?.pending_review ?? '—'}</Box>
-                {parseInt(o?.pending_review ?? '—') > 0 && <Badge color="blue">Review</Badge>}
+                <Button variant="inline-link" onClick={() => navigate('/review-queue?view=changed')}>
+                  <Box variant="awsui-value-large">{o?.pending_review ?? '—'}</Box>
+                </Button>
+                {parseInt(o?.pending_review ?? '0', 10) > 0 && <Badge color="blue">Review</Badge>}
               </SpaceBetween>
             )}
           </div>
@@ -77,8 +102,10 @@ export default function OverviewPage() {
             <Box variant="awsui-key-label">Pending DB sync (approved)</Box>
             {loading ? <Spinner size="normal" /> : (
               <SpaceBetween direction="horizontal" size="xs" alignItems="center">
-                <Box variant="awsui-value-large">{o?.pending_sync ?? '—'}</Box>
-                {parseInt(o?.pending_sync ?? '—') > 0 && <Badge color="green">Sync</Badge>}
+                <Button variant="inline-link" onClick={() => navigate('/sync-queue')}>
+                  <Box variant="awsui-value-large">{o?.pending_sync ?? '—'}</Box>
+                </Button>
+                {parseInt(o?.pending_sync ?? '0', 10) > 0 && <Badge color="green">Sync</Badge>}
               </SpaceBetween>
             )}
           </div>
@@ -86,8 +113,10 @@ export default function OverviewPage() {
             <Box variant="awsui-key-label">Unresolved geo records</Box>
             {loading ? <Spinner size="normal" /> : (
               <SpaceBetween direction="horizontal" size="xs" alignItems="center">
-                <Box variant="awsui-value-large">{o?.unresolved_geo ?? '—'}</Box>
-                {parseInt(o?.unresolved_geo ?? '—') > 0 && <Badge color="red">Action</Badge>}
+                <Button variant="inline-link" onClick={() => navigate('/geo-unresolved')}>
+                  <Box variant="awsui-value-large">{o?.unresolved_geo ?? '—'}</Box>
+                </Button>
+                {parseInt(o?.unresolved_geo ?? '0', 10) > 0 && <Badge color="red">Action</Badge>}
               </SpaceBetween>
             )}
           </div>
@@ -120,17 +149,21 @@ export default function OverviewPage() {
             <div>
               <Box variant="awsui-key-label">Failed runs today</Box>
               {loading ? <Spinner size="normal" /> : (
-                <StatusIndicator type={!r ? 'pending' : parseInt(r.failed_today) > 0 ? 'error' : 'success'}>
-                  {r ? `${r.failed_today} failures` : 'Unavailable'}
-                </StatusIndicator>
+                <Button variant="inline-link" onClick={() => navigate('/runs')}>
+                  <StatusIndicator type={!r ? 'pending' : parseInt(r.failed_today) > 0 ? 'error' : 'success'}>
+                    {r ? `${r.failed_today} failures` : 'Unavailable'}
+                  </StatusIndicator>
+                </Button>
               )}
             </div>
             <div>
               <Box variant="awsui-key-label">Validation rule failures</Box>
               {loading ? <Spinner size="normal" /> : (
-                <StatusIndicator type={!v ? 'pending' : parseInt(v.validation_failures) > 0 ? 'warning' : 'success'}>
-                  {v ? `${v.validation_failures} issues` : 'Unavailable'}
-                </StatusIndicator>
+                <Button variant="inline-link" onClick={() => navigate('/validation')}>
+                  <StatusIndicator type={!v ? 'pending' : parseInt(v.validation_failures) > 0 ? 'warning' : 'success'}>
+                    {v ? `${v.validation_failures} issues` : 'Unavailable'}
+                  </StatusIndicator>
+                </Button>
               )}
             </div>
             <div>
@@ -140,26 +173,52 @@ export default function OverviewPage() {
           </ColumnLayout>
         </Container>
 
-        <Container header={<Header variant="h2" description="PostGIS spatial coverage">Geo Coverage</Header>}>
+        <Container header={
+          <Header
+            variant="h2"
+            description="PostGIS spatial coverage (real coords only — ONLINE/NATIONWIDE without pins are expected)"
+            actions={<Button variant="link" onClick={() => navigate('/geo-unresolved')}>Unresolved queue</Button>}
+          >
+            Geo Coverage
+          </Header>
+        }>
+          {geoStatsError && (
+            <Alert type="warning" header="Geo statistics unavailable">
+              {geoStatsError}. If this mentions a missing table, run <code>npm run migrate</code> in admin/api.
+            </Alert>
+          )}
           {geoStatsLoading ? <Spinner /> : geoStats ? (
-            <ColumnLayout columns={2} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Total offers</Box>
-                <Box variant="awsui-value-large">{geoStats.totalOffers}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">With geometry</Box>
-                <StatusIndicator type="success">{geoStats.offersWithGeom}</StatusIndicator>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Coverage</Box>
-                <Box variant="awsui-value-large">{geoStats.coveragePercent?.toFixed(1) ?? '0'}%</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Without geometry</Box>
-                <StatusIndicator type={geoStats.offersWithoutGeom > 0 ? 'warning' : 'success'}>{geoStats.offersWithoutGeom}</StatusIndicator>
-              </div>
-            </ColumnLayout>
+            <SpaceBetween size="m">
+              <ColumnLayout columns={2} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Published offers</Box>
+                  <Box variant="awsui-value-large">{geoStats.totalOffers}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">With geometry</Box>
+                  <StatusIndicator type="success">{geoStats.offersWithGeom ?? 0}</StatusIndicator>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Coverage</Box>
+                  <Box variant="awsui-value-large">{Number(geoStats.coveragePercent ?? 0).toFixed(1)}%</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Without geometry</Box>
+                  <StatusIndicator type={(geoStats.offersWithoutGeom ?? 0) > 0 ? 'warning' : 'success'}>
+                    {geoStats.offersWithoutGeom ?? 0}
+                  </StatusIndicator>
+                </div>
+              </ColumnLayout>
+              {geoStats.byLocationScope && geoStats.byLocationScope.length > 0 && (
+                <Box color="text-body-secondary" fontSize="body-s">
+                  Scope mix:{' '}
+                  {geoStats.byLocationScope
+                    .slice(0, 5)
+                    .map((s) => `${s.scope} ${s.count} (${s.withGeom} pinned)`)
+                    .join(' · ')}
+                </Box>
+              )}
+            </SpaceBetween>
           ) : (
             <Box color="text-body-secondary">Unable to load geo statistics</Box>
           )}

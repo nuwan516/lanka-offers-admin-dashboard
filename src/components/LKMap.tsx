@@ -20,6 +20,8 @@ export interface MapMarker {
   label: string;
   count?: number;
   bank?: string;
+  /** City-centre keyword fallback — never treat as exact branch precision. */
+  approximate?: boolean;
 }
 
 interface Props {
@@ -54,7 +56,10 @@ export default function LKMap({ markers, height = 500 }: Props) {
     layerRef.current.clearLayers();
 
     for (const m of markers) {
-      const popup = `<strong>${m.label}</strong>${m.bank ? `<br>${m.bank.toUpperCase()}` : ''}${m.count ? `<br>${m.count} offer(s)` : ''}`;
+      const approx = m.approximate
+        ? '<br><em>Approximate city centre — not an exact branch pin</em>'
+        : '';
+      const popup = `<strong>${m.label}</strong>${m.bank ? `<br>${m.bank.toUpperCase()}` : ''}${m.count ? `<br>${m.count} offer(s)` : ''}${approx}`;
       L.marker([m.lat, m.lng])
         .bindPopup(popup)
         .addTo(layerRef.current);

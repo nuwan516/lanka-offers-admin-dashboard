@@ -78,13 +78,26 @@ export default function GeoUnresolvedPage() {
   const navigate = useNavigate();
   const [typeFilter, setTypeFilter] = useState(TYPE_FILTER_OPTIONS[0]);
 
-  const { data, loading, error, refetch } = useApi(() => api.offers({ limit: 300 }), []);
+  // Prefer geo_status over empty geo_locations — ONLINE/NATIONWIDE correctly have
+  // no pins and must not flood this queue just because the array is empty.
+  const { data, loading, error, refetch } = useApi(
+    () => api.offers({ geoStatus: 'unresolved,quota_blocked', limit: 300, offset: 0 }),
+    []
+  );
 
   const offers = useMemo(() => data?.items ?? [], [data?.items]);
+  const apiTotal = data?.total ?? 0;
 
-  // Filter offers where geo is not resolved
   const unresolvedOffers = useMemo(() => {
-    return offers.filter(o => !Array.isArray(o.geo_locations) || o.geo_locations.length === 0);
+    return offers.filter(
+      (o) =>
+        o.geo_status === 'unresolved' ||
+        o.geo_status === 'quota_blocked' ||
+        // Fallback for legacy rows missing geo_status but with a location string to resolve
+        ((!o.geo_status || o.geo_status === '') &&
+          (!Array.isArray(o.geo_locations) || o.geo_locations.length === 0) &&
+          Boolean(o.merchant_location))
+    );
   }, [offers]);
 
   // Classified offers
@@ -117,7 +130,7 @@ export default function GeoUnresolvedPage() {
   return (
     <PageLayout
       title="Unresolved Geographic Locations"
-      description="Offers with unresolved or ambiguous geographic location scope requiring operational attention"
+      description="Offers with geo_status unresolved or quota_blocked — never invent coordinates for ONLINE / NATIONWIDE / SELECTED_OUTLETS"
       counter={loading ? undefined : `(${unresolvedOffers.length})`}
       breadcrumbs={[
         { text: 'Geo map', href: '/geo-map' },
@@ -133,8 +146,14 @@ export default function GeoUnresolvedPage() {
       error={error}
     >
       <Alert type="info" header="AddressEngine & Governance Rule">
-        <strong>Preserve Uncertainty:</strong> Do not assign all Colombo branches when an offer says "selected Colombo outlets". AddressEngine uses a 3-tier cache (Memory → Disk <code>.geo-cache/</code> → Postgres) ensuring zero cost for cached locations.
+        <strong>Preserve Uncertainty:</strong> Do not assign all Colombo branches when an offer says "selected Colombo outlets". Filter is driven by <code>geo_status</code> (unresolved / quota_blocked), not merely an empty pin array.
       </Alert>
+
+      {apiTotal > 300 && !loading && (
+        <Alert type="warning">
+          Showing up to 300 of {apiTotal} geo-issue offers. Narrow by bank from Overview if needed.
+        </Alert>
+      )}
 
       {/* Summary Metrics */}
       <Container header={<Header variant="h2">Resolution Breakdown</Header>}>
@@ -206,6 +225,12 @@ export default function GeoUnresolvedPage() {
             id: 'merchant',
             header: 'Merchant',
             cell: item => item.offer.merchant_name ?? '—',
+          },
+          {
+            id: 'geo_status',
+            header: 'Geo status',
+            width: 120,
+            cell: item => item.offer.geo_status ?? '—',
           },
           {
             id: 'raw_location',
