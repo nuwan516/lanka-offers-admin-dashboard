@@ -38,7 +38,7 @@ export default function SyncQueuePage() {
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Fetch approved offers awaiting DB sync / publish
+  // Eligible for publish: greenfield APPROVED + staged candidates already APPROVED.
   const {
     data: offersData,
     loading: offersLoading,
@@ -48,7 +48,7 @@ export default function SyncQueuePage() {
     () =>
       api.offers({
         bank: bankFilter.value || undefined,
-        status: 'APPROVED',
+        view: 'ready_to_sync',
         limit: 200,
       }),
     [bankFilter.value]
@@ -97,9 +97,9 @@ export default function SyncQueuePage() {
 
   return (
     <PageLayout
-      title="Database Sync Queue"
-      description="Approved offers and staged candidates awaiting production database publish / synchronization"
-      breadcrumbs={[{ text: 'Sync queue', href: '/sync-queue' }]}
+      title="Ready to sync"
+      description="Greenfield APPROVED offers plus staged candidates already approved — ready to publish"
+      breadcrumbs={[{ text: 'Ready to sync', href: '/sync-queue' }]}
       error={offersError}
       actions={
         <SpaceBetween direction="horizontal" size="xs">

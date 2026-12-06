@@ -38,6 +38,75 @@ function statusType(status: string): 'success' | 'pending' | 'error' | 'stopped'
   return 'stopped';
 }
 
+function PhoneNotificationPreview({
+  title,
+  body,
+  imageUrl,
+}: {
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+}) {
+  return (
+    <Box>
+      <Header variant="h3">Phone preview</Header>
+      <div
+        style={{
+          marginTop: 12,
+          maxWidth: 320,
+          marginInline: 'auto',
+          borderRadius: 28,
+          border: '3px solid #222',
+          background: 'linear-gradient(180deg, #1a1a1a 0%, #111 100%)',
+          padding: '18px 14px 22px',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.35)',
+        }}
+      >
+        <div
+          style={{
+            height: 10,
+            width: 64,
+            borderRadius: 999,
+            background: '#333',
+            margin: '0 auto 14px',
+          }}
+        />
+        <div
+          style={{
+            borderRadius: 16,
+            background: '#fff',
+            color: '#111',
+            padding: 12,
+            boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+          }}
+        >
+          <div style={{ fontSize: 11, color: '#666', marginBottom: 4 }}>Lanka Offers</div>
+          <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
+            {title.trim() || 'Title'}
+          </div>
+          <div style={{ fontSize: 13, marginTop: 4, color: '#333', lineHeight: 1.4 }}>
+            {body.trim() || 'Body text…'}
+          </div>
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt=""
+              style={{
+                display: 'block',
+                width: '100%',
+                marginTop: 10,
+                borderRadius: 10,
+                objectFit: 'cover',
+                maxHeight: 140,
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+    </Box>
+  );
+}
+
 export default function NotificationsPage() {
   const { data, loading, error, refetch } = useApi(() => api.notifications({ limit: 100 }), []);
   const [modalOpen, setModalOpen] = useState(false);
@@ -321,13 +390,11 @@ export default function NotificationsPage() {
               style={{ width: '100%', padding: '6px 8px', boxSizing: 'border-box' }}
             />
           </FormField>
-          <Box>
-            <Header variant="h3">Preview</Header>
-            <Box padding="s" variant="div">
-              <strong>{form.title || 'Title'}</strong>
-              <div>{form.body || 'Body text…'}</div>
-            </Box>
-          </Box>
+          <PhoneNotificationPreview
+            title={form.title}
+            body={form.body}
+            imageUrl={form.imageUrl || null}
+          />
         </SpaceBetween>
       </Modal>
 
@@ -342,14 +409,12 @@ export default function NotificationsPage() {
         }
       >
         {preview && (
-          <SpaceBetween size="s">
-            <Box>
-              <strong>{preview.title}</strong>
-            </Box>
-            <Box>{preview.body}</Box>
-            {preview.imageUrl && (
-              <img src={preview.imageUrl} alt="" style={{ maxWidth: '100%', borderRadius: 8 }} />
-            )}
+          <SpaceBetween size="m">
+            <PhoneNotificationPreview
+              title={preview.title}
+              body={preview.body}
+              imageUrl={preview.imageUrl}
+            />
             <Box color="text-body-secondary">
               Deep link: {preview.deepLink ?? '—'} · Status: {preview.status}
               {preview.errorMessage ? ` · Error: ${preview.errorMessage}` : ''}

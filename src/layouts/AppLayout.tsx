@@ -20,9 +20,8 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
       { type: 'link', text: 'Review queue', href: '/review-queue' },
       { type: 'link', text: 'Offers', href: '/offers' },
       { type: 'link', text: 'Duplicates', href: '/duplicates' },
-      { type: 'link', text: 'Staging', href: '/staging' },
       { type: 'link', text: 'Publish sync', href: '/sync' },
-      { type: 'link', text: 'Sync queue', href: '/sync-queue' },
+      { type: 'link', text: 'Ready to sync', href: '/sync-queue' },
       { type: 'link', text: 'Sync history', href: '/sync-history' },
     ],
   },
@@ -54,7 +53,7 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
   {
     type: 'section', text: 'Consumer engagement', items: [
       { type: 'link', text: 'Banners', href: '/banners' },
-      { type: 'link', text: 'Vote drawer', href: '/submit-offer-prompt' },
+      { type: 'link', text: 'Submit-offer prompt', href: '/submit-offer-prompt' },
       { type: 'link', text: 'Site effects', href: '/site-effects' },
       { type: 'link', text: 'Notifications', href: '/notifications' },
     ],
