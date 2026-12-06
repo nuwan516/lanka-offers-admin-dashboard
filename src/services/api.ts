@@ -920,6 +920,12 @@ export const api = {
   updateSubmitOfferPrompt: (body: Partial<ApiSubmitOfferPromptUpdate>) =>
     patch<ApiSubmitOfferPromptConfig>('/submit-offer-prompt', body),
 
+  feedback: (params?: { limit?: number; offset?: number }) =>
+    get<{ total: number; items: ApiFeedbackResponse[]; limit: number; offset: number }>(
+      '/feedback',
+      params as any,
+    ),
+
   getSiteEffects: () => get<ApiSiteEffectsConfig>('/site-effects'),
 
   updateSiteEffects: (body: Partial<ApiSiteEffectsUpdate>) =>
@@ -1058,6 +1064,14 @@ export interface ApiSubmitOfferPromptUpdate {
   ctaText?: string;
   ctaUrl?: string;
   cooldownDays?: number | null;
+}
+
+export interface ApiFeedbackResponse {
+  id: string;
+  answers: Record<string, string>;
+  source: string | null;
+  locale: string | null;
+  createdAt: string;
 }
 
 export type ApiSiteEffectType =

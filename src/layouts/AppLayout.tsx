@@ -53,7 +53,8 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
   {
     type: 'section', text: 'Consumer engagement', items: [
       { type: 'link', text: 'Banners', href: '/banners' },
-      { type: 'link', text: 'Submit-offer prompt', href: '/submit-offer-prompt' },
+      { type: 'link', text: 'Feedback prompt', href: '/submit-offer-prompt' },
+      { type: 'link', text: 'Feedback responses', href: '/feedback' },
       { type: 'link', text: 'Site effects', href: '/site-effects' },
       { type: 'link', text: 'Notifications', href: '/notifications' },
     ],

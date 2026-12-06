@@ -34,6 +34,7 @@ const SchedulePage = lazy(() => import('./pages/SchedulePage'));
 const ValidationPage = lazy(() => import('./pages/ValidationPage'));
 const BannersPage = lazy(() => import('./pages/BannersPage'));
 const SubmitOfferPromptPage = lazy(() => import('./pages/SubmitOfferPromptPage'));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
 const SiteEffectsPage = lazy(() => import('./pages/SiteEffectsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 
@@ -84,6 +85,7 @@ export default function App() {
         <Route path="sync" element={withRouteSuspense(<SyncPage />)} />
         <Route path="banners" element={withRouteSuspense(<BannersPage />)} />
         <Route path="submit-offer-prompt" element={withRouteSuspense(<SubmitOfferPromptPage />)} />
+        <Route path="feedback" element={withRouteSuspense(<FeedbackPage />)} />
         <Route path="site-effects" element={withRouteSuspense(<SiteEffectsPage />)} />
         <Route path="notifications" element={withRouteSuspense(<NotificationsPage />)} />
         <Route path="*" element={withRouteSuspense(<OverviewPage />)} />

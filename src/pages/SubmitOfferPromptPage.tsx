@@ -116,7 +116,7 @@ export default function SubmitOfferPromptPage() {
         title: form.title.trim(),
         body: form.body.trim(),
         ctaText: form.ctaText.trim(),
-        ctaUrl: form.ctaUrl.trim(),
+        ctaUrl: '',
         cooldownDays,
       });
       setForm(toForm(updated));
@@ -131,9 +131,9 @@ export default function SubmitOfferPromptPage() {
 
   return (
     <PageLayout
-      title="Vote / submit-offer drawer"
-      description="Controls the floating vote / submit-offer prompt on web and mobile. Off by default until you enable it and the threshold is met."
-      breadcrumbs={[{ text: 'Vote drawer', href: '/submit-offer-prompt' }]}
+      title="Feedback prompt"
+      description="Controls the floating in-app feedback questionnaire on web and mobile (not Play Store). Off until enabled and the threshold is met."
+      breadcrumbs={[{ text: 'Feedback prompt', href: '/submit-offer-prompt' }]}
       error={error}
       actions={
         <SpaceBetween direction="horizontal" size="xs">
@@ -168,7 +168,10 @@ export default function SubmitOfferPromptPage() {
 
         <Container
           header={
-            <Header variant="h2" description="Copy and rules shown when consumers open the vote / rate drawer">
+            <Header
+              variant="h2"
+              description="Copy shown on the feedback bar. Answers are collected in-app and listed under Feedback responses — never opens Play Store."
+            >
               Prompt configuration
             </Header>
           }
@@ -188,7 +191,7 @@ export default function SubmitOfferPromptPage() {
                 checked={form.enabled}
                 onChange={(e) => setForm({ ...form, enabled: e.detail.checked })}
               >
-                Enable vote / submit-offer drawer
+                Enable feedback drawer
               </Toggle>
 
               <FormField
@@ -262,11 +265,15 @@ export default function SubmitOfferPromptPage() {
                   onChange={(e) => setForm({ ...form, ctaText: e.detail.value })}
                 />
               </FormField>
-              <FormField label="CTA URL" description="Web form or mailto link consumers open">
+              <FormField
+                label="CTA URL (ignored)"
+                description="Kept for backward compatibility. Clients always show the in-app questionnaire and never open this URL."
+              >
                 <Input
                   value={form.ctaUrl}
                   onChange={(e) => setForm({ ...form, ctaUrl: e.detail.value })}
-                  placeholder="https://…"
+                  placeholder="Leave empty"
+                  disabled
                 />
               </FormField>
 
@@ -275,7 +282,7 @@ export default function SubmitOfferPromptPage() {
                   <Box fontWeight="bold">{form.title || 'Title'}</Box>
                   <Box padding={{ top: 'xs' }}>{form.body || 'Body…'}</Box>
                   <Box padding={{ top: 's' }} color="text-status-info">
-                    {form.ctaText || 'CTA'}
+                    {form.ctaText || 'Share feedback'} → in-app questions
                   </Box>
                 </Box>
               </Container>
