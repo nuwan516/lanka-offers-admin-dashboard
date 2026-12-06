@@ -11,9 +11,10 @@ import Textarea from '@cloudscape-design/components/textarea';
 import Select from '@cloudscape-design/components/select';
 import Toggle from '@cloudscape-design/components/toggle';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
-import { api, type ApiBanner } from '../services/api';
+import { api, type ApiBanner, type ApiBannerType, type ApiFeaturedMode } from '../services/api';
 import { useApi } from '../services/use-api';
 import PageLayout from '../components/PageLayout';
+import { BannerHeroPreview } from '../components/BannerHeroPreview';
 
 const PLACEMENTS = [
   { label: 'Homepage hero', value: 'homepage-hero' },
@@ -21,6 +22,17 @@ const PLACEMENTS = [
   { label: 'Mobile drawer (announcement sheet)', value: 'mobile-drawer' },
   { label: 'Offers list', value: 'offers-list' },
   { label: 'Offer detail', value: 'offer-detail' },
+];
+
+const BANNER_TYPES = [
+  { label: 'Promotional (image + CTA)', value: 'PROMOTIONAL' },
+  { label: 'Featured offers (dynamic)', value: 'FEATURED_OFFERS' },
+];
+
+const FEATURED_MODES = [
+  { label: 'Manual pick (offer IDs)', value: 'MANUAL' },
+  { label: 'Highest discount', value: 'HIGHEST_DISCOUNT' },
+  { label: 'Recently published', value: 'RECENTLY_PUBLISHED' },
 ];
 
 const emptyForm = {
@@ -35,7 +47,19 @@ const emptyForm = {
   priority: '100',
   isActive: false,
   targetAudience: '',
+  bannerType: 'PROMOTIONAL' as ApiBannerType,
+  badgeText: '',
+  featuredMode: 'HIGHEST_DISCOUNT' as ApiFeaturedMode,
+  featuredOfferIds: '',
+  featuredLimit: '5',
 };
+
+function parseOfferIds(raw: string): string[] {
+  return raw
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 export default function BannersPage() {
   const { data, loading, error, refetch } = useApi(() => api.banners({ includeInactive: true }), []);
@@ -69,6 +93,11 @@ export default function BannersPage() {
       priority: String(banner.priority),
       isActive: banner.isActive,
       targetAudience: banner.targetAudience ?? '',
+      bannerType: banner.bannerType ?? 'PROMOTIONAL',
+      badgeText: banner.badgeText ?? '',
+      featuredMode: banner.featuredMode ?? 'HIGHEST_DISCOUNT',
+      featuredOfferIds: (banner.featuredOfferIds ?? []).join('\n'),
+      featuredLimit: String(banner.featuredLimit ?? 5),
     });
     setFormError(null);
     setModalOpen(true);
@@ -78,11 +107,23 @@ export default function BannersPage() {
     () => PLACEMENTS.find((p) => p.value === form.placement) ?? PLACEMENTS[0],
     [form.placement]
   );
+  const typeOption = useMemo(
+    () => BANNER_TYPES.find((t) => t.value === form.bannerType) ?? BANNER_TYPES[0],
+    [form.bannerType]
+  );
+  const modeOption = useMemo(
+    () => FEATURED_MODES.find((m) => m.value === form.featuredMode) ?? FEATURED_MODES[0],
+    [form.featuredMode]
+  );
 
   const save = async () => {
     setSaving(true);
     setFormError(null);
     try {
+      const isFeatured = form.bannerType === 'FEATURED_OFFERS';
+      const featuredOfferIds = isFeatured && form.featuredMode === 'MANUAL'
+        ? parseOfferIds(form.featuredOfferIds)
+        : [];
       const payload = {
         title: form.title.trim(),
         subtitle: form.subtitle.trim() || null,
@@ -95,8 +136,14 @@ export default function BannersPage() {
         priority: parseInt(form.priority, 10) || 100,
         isActive: form.isActive,
         targetAudience: form.targetAudience.trim() || null,
+        bannerType: form.bannerType,
+        badgeText: form.badgeText.trim() || null,
+        featuredMode: isFeatured ? form.featuredMode : null,
+        featuredOfferIds,
+        featuredLimit: Math.min(5, Math.max(1, parseInt(form.featuredLimit, 10) || 5)),
       };
       if (!payload.title) throw new Error('Title is required');
+      if (isFeatured && !payload.featuredMode) throw new Error('Featured mode is required');
       if (editing) await api.updateBanner(editing.id, payload);
       else await api.createBanner(payload);
       setModalOpen(false);
@@ -131,7 +178,7 @@ export default function BannersPage() {
   return (
     <PageLayout
       title="Banners"
-      description="Homepage hero, mobile drawer announcements, and other placements — create, edit, activate without a code deploy"
+      description="Homepage hero carousel (promo + featured offers), mobile drawer, and other placements — create, edit, activate without a code deploy"
       counter={loading ? undefined : `(${items.length})`}
       breadcrumbs={[{ text: 'Banners', href: '/banners' }]}
       error={error}
@@ -157,6 +204,11 @@ export default function BannersPage() {
               ),
           },
           { id: 'title', header: 'Title', cell: (b: ApiBanner) => b.title },
+          {
+            id: 'type',
+            header: 'Type',
+            cell: (b: ApiBanner) => b.bannerType ?? 'PROMOTIONAL',
+          },
           { id: 'placement', header: 'Placement', cell: (b: ApiBanner) => b.placement },
           {
             id: 'active',
@@ -168,7 +220,7 @@ export default function BannersPage() {
                 <StatusIndicator type="stopped">Off</StatusIndicator>
               ),
           },
-          { id: 'priority', header: 'Priority', cell: (b: ApiBanner) => b.priority },
+          { id: 'priority', header: 'Order', cell: (b: ApiBanner) => b.priority },
           {
             id: 'window',
             header: 'Window',
@@ -189,7 +241,7 @@ export default function BannersPage() {
         items={items}
         empty={
           <Box textAlign="center" color="inherit" padding={{ vertical: 'xxl' }}>
-            No banners yet. Create one to power the homepage hero.
+            No banners yet. Create a PROMOTIONAL or FEATURED_OFFERS banner for the homepage hero.
           </Box>
         }
         header={<Header variant="h2" counter={`(${items.length})`}>All banners</Header>}
@@ -224,6 +276,18 @@ export default function BannersPage() {
               onChange={(e) => setForm({ ...form, subtitle: e.detail.value })}
             />
           </FormField>
+          <FormField label="Type">
+            <Select
+              selectedOption={typeOption}
+              options={BANNER_TYPES}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  bannerType: (e.detail.selectedOption.value as ApiBannerType) ?? 'PROMOTIONAL',
+                })
+              }
+            />
+          </FormField>
           <FormField label="Placement">
             <Select
               selectedOption={placementOption}
@@ -233,26 +297,68 @@ export default function BannersPage() {
               }
             />
           </FormField>
-          <FormField label="Image URL" description="Upload to Firebase Storage or paste an absolute URL">
-            <SpaceBetween size="xs">
-              <Input
-                value={form.imageUrl}
-                onChange={(e) => setForm({ ...form, imageUrl: e.detail.value })}
-              />
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={(e) => void onUpload(e.target.files?.[0])}
-              />
-              {uploading && <Box>Uploading…</Box>}
-              {form.imageUrl && (
-                <img
-                  src={form.imageUrl}
-                  alt="Preview"
-                  style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 8 }}
+          {form.bannerType === 'FEATURED_OFFERS' ? (
+            <>
+              <FormField label="Featured mode" description="How offers are picked for this slide group">
+                <Select
+                  selectedOption={modeOption}
+                  options={FEATURED_MODES}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      featuredMode:
+                        (e.detail.selectedOption.value as ApiFeaturedMode) ?? 'HIGHEST_DISCOUNT',
+                    })
+                  }
                 />
-              )}
-            </SpaceBetween>
+              </FormField>
+              <FormField label="Featured limit (1–5)">
+                <Input
+                  value={form.featuredLimit}
+                  onChange={(e) => setForm({ ...form, featuredLimit: e.detail.value })}
+                />
+              </FormField>
+              {form.featuredMode === 'MANUAL' ? (
+                <FormField
+                  label="Offer IDs"
+                  description="One UUID per line (or comma-separated). Order is preserved."
+                >
+                  <Textarea
+                    value={form.featuredOfferIds}
+                    onChange={(e) => setForm({ ...form, featuredOfferIds: e.detail.value })}
+                    rows={4}
+                  />
+                </FormField>
+              ) : null}
+            </>
+          ) : (
+            <FormField label="Image URL" description="Upload to Firebase Storage or paste an absolute URL">
+              <SpaceBetween size="xs">
+                <Input
+                  value={form.imageUrl}
+                  onChange={(e) => setForm({ ...form, imageUrl: e.detail.value })}
+                />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => void onUpload(e.target.files?.[0])}
+                />
+                {uploading && <Box>Uploading…</Box>}
+                {form.imageUrl && (
+                  <img
+                    src={form.imageUrl}
+                    alt="Preview"
+                    style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 8 }}
+                  />
+                )}
+              </SpaceBetween>
+            </FormField>
+          )}
+          <FormField label="Badge text" description="Optional short pill (e.g. Up to 70% OFF)">
+            <Input
+              value={form.badgeText}
+              onChange={(e) => setForm({ ...form, badgeText: e.detail.value })}
+            />
           </FormField>
           <FormField label="CTA text">
             <Input value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.detail.value })} />
@@ -260,7 +366,7 @@ export default function BannersPage() {
           <FormField label="CTA link">
             <Input value={form.ctaUrl} onChange={(e) => setForm({ ...form, ctaUrl: e.detail.value })} />
           </FormField>
-          <FormField label="Priority (lower = first)">
+          <FormField label="Display order (lower = first)">
             <Input value={form.priority} onChange={(e) => setForm({ ...form, priority: e.detail.value })} />
           </FormField>
           <FormField label="Active from (local)">
@@ -285,6 +391,19 @@ export default function BannersPage() {
           >
             Active
           </Toggle>
+          {(form.placement === 'homepage-hero' || form.bannerType === 'FEATURED_OFFERS') && (
+            <BannerHeroPreview
+              bannerType={form.bannerType}
+              title={form.title}
+              subtitle={form.subtitle}
+              imageUrl={form.imageUrl}
+              ctaText={form.ctaText}
+              badgeText={form.badgeText}
+              featuredMode={form.featuredMode}
+              featuredLimit={form.featuredLimit}
+              featuredOfferIds={form.featuredOfferIds}
+            />
+          )}
         </SpaceBetween>
       </Modal>
     </PageLayout>

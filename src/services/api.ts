@@ -703,7 +703,15 @@ export const api = {
   banks: () =>
     get<{ items: ApiBankSummary[] }>('/banks'),
 
-  merchants: (limit = 200) =>
+  merchants: (params?: { status?: string; q?: string; limit?: number; offset?: number }) =>
+    get<{ items: ApiMerchant[]; total: number }>('/merchants', {
+      status: params?.status,
+      q: params?.q,
+      limit: params?.limit ?? 100,
+      offset: params?.offset ?? 0,
+    }),
+
+  merchantOverview: (limit = 200) =>
     get<{
       items: Array<{
         name: string;
@@ -713,7 +721,41 @@ export const api = {
         observed_names: string[] | null;
         observed_scopes: string[] | null;
       }>;
-    }>('/merchants', { limit }),
+    }>('/merchant-overview', { limit }),
+
+  getMerchant: (id: string) => get<ApiMerchant>(`/merchants/${id}`),
+
+  createMerchant: (body: { display_name: string; status?: string; slug?: string }) =>
+    post<ApiMerchant>('/merchants', body),
+
+  updateMerchant: (id: string, body: Partial<{ display_name: string; status: string; slug: string; logo_url: string | null }>) =>
+    patch<ApiMerchant>(`/merchants/${id}`, body),
+
+  uploadMerchantLogo: (id: string, file: File) =>
+    uploadEngagementImage(`/merchants/${id}/logo`, file),
+
+  addMerchantAlias: (id: string, alias: string, source = 'MANUAL') =>
+    post<{ id: string; alias: string }>(`/merchants/${id}/aliases`, { alias, source }),
+
+  removeMerchantAlias: (id: string, aliasId: string) =>
+    del<unknown>(`/merchants/${id}/aliases/${aliasId}`),
+
+  unlinkedMerchants: (limit = 100) =>
+    get<{ items: Array<{ name: string; offer_count: number; bank_count: number; sample_banks: string[] }> }>(
+      '/merchants/unlinked',
+      { limit },
+    ),
+
+  seedMerchants: () =>
+    post<{ catalogMerchants: number; draftFromNames: number; aliasesAdded: number }>('/merchants/seed'),
+
+  linkMerchantOffers: (body?: { dryRun?: boolean; merchantId?: string; offerIds?: string[] }) =>
+    post<{ linked: number; skipped?: number; mode: string }>('/merchants/link-offers', body ?? {}),
+
+  bankLogos: () => get<{ items: ApiBankLogo[] }>('/bank-logos'),
+
+  uploadBankLogo: (code: string, file: File) =>
+    uploadEngagementImage(`/bank-logos/${code}/logo`, file),
 
   rules: () =>
     get<{ items: ApiRule[]; total: number }>('/rules'),
@@ -917,6 +959,38 @@ async function uploadEngagementImage(
   return data;
 }
 
+export interface ApiMerchantAlias {
+  id: string;
+  merchant_id: string;
+  alias: string;
+  source: string;
+  created_at: string;
+}
+
+export interface ApiMerchant {
+  id: string;
+  slug: string;
+  display_name: string;
+  status: 'DRAFT' | 'ACTIVE' | 'HIDDEN' | 'MERGED';
+  logo_url: string | null;
+  logo_storage_key: string | null;
+  created_at: string;
+  updated_at: string;
+  offer_count?: number;
+  bank_count?: number;
+  aliases?: ApiMerchantAlias[];
+}
+
+export interface ApiBankLogo {
+  code: string;
+  name: string;
+  logo_url: string | null;
+  logo_storage_key: string | null;
+}
+
+export type ApiBannerType = 'PROMOTIONAL' | 'FEATURED_OFFERS';
+export type ApiFeaturedMode = 'MANUAL' | 'HIGHEST_DISCOUNT' | 'RECENTLY_PUBLISHED';
+
 export interface ApiBanner {
   id: string;
   title: string;
@@ -930,6 +1004,11 @@ export interface ApiBanner {
   priority: number;
   isActive: boolean;
   targetAudience: string | null;
+  bannerType: ApiBannerType;
+  badgeText: string | null;
+  featuredMode: ApiFeaturedMode | null;
+  featuredOfferIds: string[];
+  featuredLimit: number;
   createdAt: string;
   updatedAt: string;
 }
