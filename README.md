@@ -16,6 +16,8 @@ src/
 
 The side navigation is grouped by workflow: Review & publishing, Ingestion, Quality & rules, Locations & merchants, Consumer engagement, System. Detail routes (`/runs/:id`, `/offers/:id/review`) keep their parent entry highlighted.
 
+Operator workflow depth lives in the admin API docs (`admin/api/docs/admin-workflow.md` in the workspace). This repo stays UI-only.
+
 ## Setup
 
 ```bash
