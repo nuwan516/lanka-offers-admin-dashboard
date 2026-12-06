@@ -17,8 +17,8 @@ import PageLayout from '../components/PageLayout';
 import { BannerHeroPreview } from '../components/BannerHeroPreview';
 
 const PLACEMENTS = [
-  { label: 'Homepage hero', value: 'homepage-hero' },
-  { label: 'Top bar', value: 'top-bar' },
+  { label: 'Homepage hero (web/mobile carousel)', value: 'homepage-hero' },
+  { label: 'Top bar (slim strip above header)', value: 'top-bar' },
   { label: 'Mobile drawer (announcement sheet)', value: 'mobile-drawer' },
   { label: 'Offers list', value: 'offers-list' },
   { label: 'Offer detail', value: 'offer-detail' },
@@ -178,7 +178,7 @@ export default function BannersPage() {
   return (
     <PageLayout
       title="Banners"
-      description="Homepage hero carousel (promo + featured offers), mobile drawer, and other placements — create, edit, activate without a code deploy"
+      description="Use homepage-hero for the main carousel (FEATURED_OFFERS or PROMOTIONAL). Top-bar is a slim strip above the header — not the hero. Only Active + matching placement banners appear on the site."
       counter={loading ? undefined : `(${items.length})`}
       breadcrumbs={[{ text: 'Banners', href: '/banners' }]}
       error={error}
