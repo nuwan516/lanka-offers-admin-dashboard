@@ -10,11 +10,29 @@ describe('navigation', () => {
     mockOverview();
     renderApp('/');
 
-    for (const group of ['Review & publishing', 'Ingestion', 'Quality & rules', 'Locations & merchants', 'System']) {
+    for (const group of [
+      'Review & publishing',
+      'Ingestion',
+      'Quality & rules',
+      'Locations & merchants',
+      'Consumer engagement',
+      'System',
+    ]) {
       expect(await screen.findByText(group)).toBeInTheDocument();
     }
     // Every old destination is still reachable.
-    for (const link of ['Review queue', 'Offers', 'Scrape runs', 'Run scraper', 'Schedule', 'Merchants', 'Settings']) {
+    for (const link of [
+      'Review queue',
+      'Offers',
+      'Scrape runs',
+      'Run scraper',
+      'Schedule',
+      'Merchants',
+      'Banners',
+      'Vote drawer',
+      'Notifications',
+      'Settings',
+    ]) {
       expect(screen.getByRole('link', { name: link })).toBeInTheDocument();
     }
   });

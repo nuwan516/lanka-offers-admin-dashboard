@@ -41,6 +41,7 @@ function statusType(status: string): 'success' | 'pending' | 'error' | 'stopped'
 export default function NotificationsPage() {
   const { data, loading, error, refetch } = useApi(() => api.notifications({ limit: 100 }), []);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ApiPushNotification | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,7 +56,23 @@ export default function NotificationsPage() {
   );
 
   const openCreate = () => {
+    setEditing(null);
     setForm(emptyForm);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEdit = (n: ApiPushNotification) => {
+    setEditing(n);
+    setForm({
+      title: n.title,
+      body: n.body,
+      imageUrl: n.imageUrl ?? '',
+      deepLink: n.deepLink ?? '',
+      audienceType: n.audienceType,
+      audienceValues: n.audienceValues.join(', '),
+      scheduledAt: n.scheduledAt ? n.scheduledAt.slice(0, 16) : '',
+    });
     setFormError(null);
     setModalOpen(true);
   };
@@ -87,8 +104,10 @@ export default function NotificationsPage() {
     try {
       const payload = buildPayload();
       if (!payload.title || !payload.body) throw new Error('Title and body are required');
-      await api.createNotification(payload);
+      if (editing) await api.updateNotification(editing.id, payload);
+      else await api.createNotification(payload);
       setModalOpen(false);
+      setEditing(null);
       refetch();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err));
@@ -103,9 +122,12 @@ export default function NotificationsPage() {
     try {
       const payload = buildPayload();
       if (!payload.title || !payload.body) throw new Error('Title and body are required');
-      const created = await api.createNotification({ ...payload, status: 'draft', scheduledAt: null });
-      await api.sendNotification(created.id);
+      const row = editing
+        ? await api.updateNotification(editing.id, { ...payload, status: 'draft', scheduledAt: null })
+        : await api.createNotification({ ...payload, status: 'draft', scheduledAt: null });
+      await api.sendNotification(row.id);
       setModalOpen(false);
+      setEditing(null);
       refetch();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err));
@@ -130,8 +152,13 @@ export default function NotificationsPage() {
 
   const sendNow = async (n: ApiPushNotification) => {
     if (!window.confirm(`Send "${n.title}" now via FCM?`)) return;
-    await api.sendNotification(n.id);
-    refetch();
+    try {
+      await api.sendNotification(n.id);
+      refetch();
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : String(err));
+      refetch();
+    }
   };
 
   const remove = async (n: ApiPushNotification) => {
@@ -142,8 +169,8 @@ export default function NotificationsPage() {
 
   return (
     <PageLayout
-      title="Notifications"
-      description="Compose targeted push notifications (anonymous FCM tokens — no login required)"
+      title="Push notifications"
+      description="Compose, edit, schedule, and send FCM pushes (anonymous device tokens — no login required)"
       counter={loading ? undefined : `(${items.length})`}
       breadcrumbs={[{ text: 'Notifications', href: '/notifications' }]}
       error={error}
@@ -191,6 +218,9 @@ export default function NotificationsPage() {
               <SpaceBetween direction="horizontal" size="xs">
                 <Button onClick={() => setPreview(n)}>Preview</Button>
                 {(n.status === 'draft' || n.status === 'scheduled' || n.status === 'failed') && (
+                  <Button onClick={() => openEdit(n)}>Edit</Button>
+                )}
+                {(n.status === 'draft' || n.status === 'scheduled' || n.status === 'failed') && (
                   <Button onClick={() => void sendNow(n)}>Send now</Button>
                 )}
                 <Button onClick={() => void remove(n)}>Delete</Button>
@@ -211,13 +241,23 @@ export default function NotificationsPage() {
 
       <Modal
         visible={modalOpen}
-        onDismiss={() => setModalOpen(false)}
-        header="Compose notification"
+        onDismiss={() => {
+          setModalOpen(false);
+          setEditing(null);
+        }}
+        header={editing ? 'Edit notification' : 'Compose notification'}
         size="large"
         footer={
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
-              <Button onClick={() => setModalOpen(false)}>Cancel</Button>
+              <Button
+                onClick={() => {
+                  setModalOpen(false);
+                  setEditing(null);
+                }}
+              >
+                Cancel
+              </Button>
               <Button loading={saving} onClick={() => void saveDraft()}>
                 Save draft / schedule
               </Button>

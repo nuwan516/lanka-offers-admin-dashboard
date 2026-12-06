@@ -16,7 +16,12 @@ function formatApiError(body: unknown, fallback: string): string {
   if (typeof body === 'string') return body;
   if (typeof body === 'object') {
     const o = body as Record<string, unknown>;
-    if (typeof o.error === 'string') return o.error;
+    const code = typeof o.error === 'string' ? o.error : null;
+    const message = typeof o.message === 'string' ? o.message : null;
+    // Prefer human detail when both code + message are present (e.g. FCM_SEND_FAILED).
+    if (code && message) return `${code}: ${message}`;
+    if (message) return message;
+    if (code) return code;
     if (o.error && typeof o.error === 'object') {
       const nested = o.error as Record<string, unknown>;
       if (typeof nested.message === 'string') return nested.message;
@@ -24,7 +29,6 @@ function formatApiError(body: unknown, fallback: string): string {
         return `${nested.code}: ${nested.detail}`;
       }
     }
-    if (typeof o.message === 'string') return o.message;
   }
   return fallback;
 }
@@ -851,7 +855,7 @@ export const api = {
   runScheduleNow: (id: string, operator?: string) =>
     post<{ message: string; jobId: string; pid: number; bank: string }>(`/schedule/${id}/run-now`, { operator }),
 
-  // ── Consumer engagement (banners + push notifications) ───────────────────
+  // ── Consumer engagement (banners + vote drawer + push notifications) ─────
   banners: (params?: { placement?: string; includeInactive?: boolean }) =>
     get<{ total: number; items: ApiBanner[] }>('/banners', {
       placement: params?.placement,
@@ -868,6 +872,16 @@ export const api = {
   deleteBanner: (id: string) => del<unknown>(`/banners/${id}`),
 
   uploadBannerImage: (file: File) => uploadEngagementImage('/banners/upload-image', file),
+
+  getSubmitOfferPrompt: () => get<ApiSubmitOfferPromptConfig>('/submit-offer-prompt'),
+
+  updateSubmitOfferPrompt: (body: Partial<ApiSubmitOfferPromptUpdate>) =>
+    patch<ApiSubmitOfferPromptConfig>('/submit-offer-prompt', body),
+
+  getSiteEffects: () => get<ApiSiteEffectsConfig>('/site-effects'),
+
+  updateSiteEffects: (body: Partial<ApiSiteEffectsUpdate>) =>
+    patch<ApiSiteEffectsConfig>('/site-effects', body),
 
   notifications: (params?: { status?: string; limit?: number }) =>
     get<{ total: number; items: ApiPushNotification[] }>('/notifications', params as any),
@@ -935,6 +949,69 @@ export interface ApiPushNotification {
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type ApiSubmitOfferThresholdMetric =
+  | 'published_offer_count'
+  | 'manual_traction_score';
+
+export interface ApiSubmitOfferPromptConfig {
+  enabled: boolean;
+  threshold: number;
+  thresholdMetric: ApiSubmitOfferThresholdMetric;
+  manualTractionScore: number;
+  title: string;
+  body: string;
+  ctaText: string;
+  ctaUrl: string;
+  cooldownDays: number | null;
+  updatedAt: string;
+  publishedOfferCount: number;
+}
+
+export interface ApiSubmitOfferPromptUpdate {
+  enabled?: boolean;
+  threshold?: number;
+  thresholdMetric?: ApiSubmitOfferThresholdMetric;
+  manualTractionScore?: number;
+  title?: string;
+  body?: string;
+  ctaText?: string;
+  ctaUrl?: string;
+  cooldownDays?: number | null;
+}
+
+export type ApiSiteEffectType =
+  | 'none'
+  | 'snow'
+  | 'sparkle'
+  | 'confetti'
+  | 'hearts'
+  | 'lanterns'
+
+export type ApiSiteEffectIntensity = 'low' | 'medium' | 'high'
+export type ApiSiteEffectScope = 'homepage' | 'sitewide'
+
+export interface ApiSiteEffectsConfig {
+  enabled: boolean
+  effectType: ApiSiteEffectType
+  intensity: ApiSiteEffectIntensity
+  scope: ApiSiteEffectScope
+  label: string | null
+  activeFrom: string | null
+  activeTo: string | null
+  updatedAt: string
+  show: boolean
+}
+
+export interface ApiSiteEffectsUpdate {
+  enabled?: boolean
+  effectType?: ApiSiteEffectType
+  intensity?: ApiSiteEffectIntensity
+  scope?: ApiSiteEffectScope
+  label?: string | null
+  activeFrom?: string | null
+  activeTo?: string | null
 }
 
 export interface ApiScheduleEntry {

@@ -18,7 +18,7 @@ import PageLayout from '../components/PageLayout';
 const PLACEMENTS = [
   { label: 'Homepage hero', value: 'homepage-hero' },
   { label: 'Top bar', value: 'top-bar' },
-  { label: 'Mobile drawer', value: 'mobile-drawer' },
+  { label: 'Mobile drawer (announcement sheet)', value: 'mobile-drawer' },
   { label: 'Offers list', value: 'offers-list' },
   { label: 'Offer detail', value: 'offer-detail' },
 ];
@@ -131,7 +131,7 @@ export default function BannersPage() {
   return (
     <PageLayout
       title="Banners"
-      description="Seasonal homepage banners — activate without a code deploy"
+      description="Homepage hero, mobile drawer announcements, and other placements — create, edit, activate without a code deploy"
       counter={loading ? undefined : `(${items.length})`}
       breadcrumbs={[{ text: 'Banners', href: '/banners' }]}
       error={error}
