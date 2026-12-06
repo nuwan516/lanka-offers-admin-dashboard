@@ -12,6 +12,7 @@ const OffersPage = lazy(() => import('./pages/OffersPage'));
 const OfferReviewWorkspacePage = lazy(() => import('./pages/OfferReviewWorkspacePage'));
 const RawEvidencePage = lazy(() => import('./pages/RawEvidencePage'));
 const MerchantsPage = lazy(() => import('./pages/MerchantsPage'));
+const MerchantDetailPage = lazy(() => import('./pages/MerchantDetailPage'));
 const BranchesPage = lazy(() => import('./pages/BranchesPage'));
 const DuplicateDetectionPage = lazy(() => import('./pages/DuplicateDetectionPage'));
 const ReviewQueuePage = lazy(() => import('./pages/ReviewQueuePage'));
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="offers/:id/review" element={withRouteSuspense(<OfferReviewWorkspacePage />)} />
         <Route path="raw-evidence" element={withRouteSuspense(<RawEvidencePage />)} />
         <Route path="merchants" element={withRouteSuspense(<MerchantsPage />)} />
+        <Route path="merchants/:id" element={withRouteSuspense(<MerchantDetailPage />)} />
         <Route path="branches" element={withRouteSuspense(<BranchesPage />)} />
         <Route path="duplicates" element={withRouteSuspense(<DuplicateDetectionPage />)} />
         <Route path="review-queue" element={withRouteSuspense(<ReviewQueuePage />)} />

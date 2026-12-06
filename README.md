@@ -9,12 +9,14 @@ src/
   App.tsx            Route table (pages are lazy-loaded except Overview)
   layouts/           AppLayout: top bar, side navigation, help panel
   pages/             One file per screen
-  components/        Shared pieces (map, audit timeline, evidence viewer, stepper, confidence bar)
+  components/        Shared pieces (PageLayout, LKMap, BannerHeroPreview, …)
   services/          api.ts (typed client for /api/*), use-api.ts (loading/error hook)
-  hooks/ types/
+  types/             Small shared view models (e.g. Branch); most DTOs live in services/api.ts
 ```
 
-The side navigation is grouped by workflow: Review & publishing, Ingestion, Quality & rules, Locations & merchants, Consumer engagement, System. Detail routes (`/runs/:id`, `/offers/:id/review`) keep their parent entry highlighted.
+The side navigation is grouped by workflow: Review & publishing, Ingestion, Quality & rules, Locations & merchants, Consumer engagement (Banners with hero preview, Notifications, Site effects, Submit-offer prompt), System. Detail routes (`/runs/:id`, `/offers/:id/review`, `/merchants/:id`) keep their parent entry highlighted.
+
+**Banners:** create `PROMOTIONAL` or `FEATURED_OFFERS` rows; the form shows a live hero carousel preview before activation. Featured modes: manual offer IDs, highest discount, or recently published.
 
 Operator workflow depth lives in the admin API docs (`admin/api/docs/admin-workflow.md` in the workspace). This repo stays UI-only.
 
