@@ -72,7 +72,20 @@ export default function RunScraperPage() {
 
   const apiDown = !!statusError;
   const activeJobs: ActiveJob[] = statusData?.active ?? [];
+  const activeGeoJobs = statusData?.activeGeo ?? [];
+  const recentOutcomes = statusData?.recentOutcomes ?? [];
+  const hasAnyActive = activeJobs.length > 0 || activeGeoJobs.length > 0;
   const isRunning = activeJobs.some((j) => j.bank === bank.value || j.bank === 'all' || bank.value === 'all');
+
+  // Auto-poll status & recent runs every 4s while any scrape or geo job is running
+  useEffect(() => {
+    if (!hasAnyActive) return;
+    const timer = setInterval(() => {
+      refetchStatus();
+      setRunsKey((k) => k + 1);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [hasAnyActive, refetchStatus]);
 
   function options(dryRun: boolean) {
     return {
@@ -115,7 +128,8 @@ export default function RunScraperPage() {
     setResult(null);
     try {
       const res = await api.triggerGeocode(bank.value);
-      setResult({ type: 'success', header: 'Geocoder started', message: `${res.message} (PID ${res.pid}).` });
+      setResult({ type: 'success', header: 'Geocoder started', message: `${res.message} (PID ${res.pid}). Auto-refreshing status every 4s.` });
+      refetchStatus();
     } catch (e) {
       setResult({ type: 'error', header: 'Geocode failed', message: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -309,36 +323,77 @@ export default function RunScraperPage() {
           <Box color="text-status-inactive" textAlign="center" padding="l">
             Job status unavailable.
           </Box>
-        ) : activeJobs.length === 0 ? (
+        ) : activeJobs.length === 0 && activeGeoJobs.length === 0 ? (
           <Box color="text-body-secondary" textAlign="center" padding="l">
-            No active scrape jobs.
+            No active scrape or geocode jobs.
           </Box>
         ) : (
           <Table
             variant="embedded"
             columnDefinitions={[
               {
+                id: 'kind',
+                header: 'Type',
+                cell: (j: ActiveJob & { kind: 'scrape' | 'geocode' }) =>
+                  j.kind === 'geocode' ? 'Geocode' : j.dryRun ? 'Dry-run scrape' : 'Scrape',
+              },
+              {
                 id: 'bank',
                 header: 'Bank',
-                cell: (j: ActiveJob) => <StatusIndicator type="in-progress">{j.bank.toUpperCase()}</StatusIndicator>,
+                cell: (j: ActiveJob & { kind: 'scrape' | 'geocode' }) => (
+                  <StatusIndicator type="in-progress">{j.bank.toUpperCase()}</StatusIndicator>
+                ),
               },
-              { id: 'mode', header: 'Mode', cell: (j: ActiveJob) => (j.dryRun ? 'Dry run (no writes)' : 'Writes to database') },
-              { id: 'pid', header: 'PID', cell: (j: ActiveJob) => j.pid },
-              { id: 'started', header: 'Started', cell: (j: ActiveJob) => new Date(j.startedAt).toLocaleTimeString() },
+              { id: 'pid', header: 'PID', cell: (j) => j.pid },
+              { id: 'started', header: 'Started', cell: (j) => new Date(j.startedAt).toLocaleTimeString() },
               {
                 id: 'actions',
                 header: '',
-                cell: (j: ActiveJob) => (
-                  <Button variant="inline-link" onClick={() => setPending({ kind: 'cancel', bank: j.bank })}>
-                    Cancel
-                  </Button>
-                ),
+                cell: (j) =>
+                  j.kind === 'scrape' ? (
+                    <Button variant="inline-link" onClick={() => setPending({ kind: 'cancel', bank: j.bank })}>
+                      Cancel
+                    </Button>
+                  ) : (
+                    <Box color="text-body-secondary" fontSize="body-s">Running…</Box>
+                  ),
               },
             ]}
-            items={activeJobs}
+            items={[
+              ...activeJobs.map((j) => ({ ...j, kind: 'scrape' as const })),
+              ...activeGeoJobs.map((j) => ({ ...j, kind: 'geocode' as const })),
+            ]}
           />
         )}
       </Container>
+
+      {recentOutcomes.length > 0 && (
+        <Container header={<Header variant="h2">Recent background job outcomes (this API session)</Header>}>
+          <Table
+            variant="embedded"
+            columnDefinitions={[
+              { id: 'kind', header: 'Type', cell: (o) => (o.kind === 'geocode' ? 'Geocode' : o.dryRun ? 'Dry run' : 'Scrape') },
+              { id: 'bank', header: 'Bank', cell: (o) => <Box fontWeight="bold">{o.bank.toUpperCase()}</Box> },
+              {
+                id: 'status',
+                header: 'Exit',
+                cell: (o) => (
+                  <StatusIndicator type={o.success ? 'success' : 'error'}>
+                    {o.success ? 'Exited 0' : `Failed (code ${o.exitCode ?? '?'})`}
+                  </StatusIndicator>
+                ),
+              },
+              { id: 'finished', header: 'Finished', cell: (o) => new Date(o.finishedAt).toLocaleTimeString() },
+              {
+                id: 'output',
+                header: 'Last output',
+                cell: (o) => <Box fontSize="body-s" color="text-body-secondary">{o.lastOutput ?? '—'}</Box>,
+              },
+            ]}
+            items={recentOutcomes}
+          />
+        </Container>
+      )}
 
       <Container
         header={
