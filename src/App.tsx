@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { Box, Spinner } from '@cloudscape-design/components';
 import AppLayout from './layouts/AppLayout';
 import OverviewPage from './pages/OverviewPage';
@@ -10,20 +10,16 @@ const ScrapeRunDetailPage = lazy(() => import('./pages/ScrapeRunDetailPage'));
 const RunScraperPage = lazy(() => import('./pages/RunScraperPage'));
 const OffersPage = lazy(() => import('./pages/OffersPage'));
 const OfferReviewWorkspacePage = lazy(() => import('./pages/OfferReviewWorkspacePage'));
-const RawEvidencePage = lazy(() => import('./pages/RawEvidencePage'));
 const MerchantsPage = lazy(() => import('./pages/MerchantsPage'));
 const MerchantDetailPage = lazy(() => import('./pages/MerchantDetailPage'));
 const BranchesPage = lazy(() => import('./pages/BranchesPage'));
 const DuplicateDetectionPage = lazy(() => import('./pages/DuplicateDetectionPage'));
 const ReviewQueuePage = lazy(() => import('./pages/ReviewQueuePage'));
-const LlmValidationPage = lazy(() => import('./pages/LlmValidationPage'));
 const RulesPage = lazy(() => import('./pages/RulesPage'));
 const BankParserRulesPage = lazy(() => import('./pages/BankParserRulesPage'));
 const GeoMapPage = lazy(() => import('./pages/GeoMapPage'));
 const GeoUnresolvedPage = lazy(() => import('./pages/GeoUnresolvedPage'));
 const StagingPage = lazy(() => import('./pages/StagingPage'));
-const SyncQueuePage = lazy(() => import('./pages/SyncQueuePage'));
-const SyncHistoryPage = lazy(() => import('./pages/SyncHistoryPage'));
 const JobsPage = lazy(() => import('./pages/JobsPage'));
 const LogsPage = lazy(() => import('./pages/LogsPage'));
 const ErrorsPage = lazy(() => import('./pages/ErrorsPage'));
@@ -61,21 +57,21 @@ export default function App() {
         <Route path="schedule" element={withRouteSuspense(<SchedulePage />)} />
         <Route path="offers" element={withRouteSuspense(<OffersPage />)} />
         <Route path="offers/:id/review" element={withRouteSuspense(<OfferReviewWorkspacePage />)} />
-        <Route path="raw-evidence" element={withRouteSuspense(<RawEvidencePage />)} />
+        <Route path="raw-evidence" element={<Navigate to="/offers" replace />} />
         <Route path="merchants" element={withRouteSuspense(<MerchantsPage />)} />
         <Route path="merchants/:id" element={withRouteSuspense(<MerchantDetailPage />)} />
         <Route path="branches" element={withRouteSuspense(<BranchesPage />)} />
         <Route path="duplicates" element={withRouteSuspense(<DuplicateDetectionPage />)} />
         <Route path="review-queue" element={withRouteSuspense(<ReviewQueuePage />)} />
         <Route path="validation" element={withRouteSuspense(<ValidationPage />)} />
-        <Route path="llm-validation" element={withRouteSuspense(<LlmValidationPage />)} />
+        <Route path="llm-validation" element={<Navigate to="/validation?tab=llm" replace />} />
         <Route path="rules" element={withRouteSuspense(<RulesPage />)} />
         <Route path="bank-parser-rules" element={withRouteSuspense(<BankParserRulesPage />)} />
         <Route path="geo-map" element={withRouteSuspense(<GeoMapPage />)} />
         <Route path="geo-unresolved" element={withRouteSuspense(<GeoUnresolvedPage />)} />
         <Route path="staging" element={withRouteSuspense(<StagingPage />)} />
-        <Route path="sync-queue" element={withRouteSuspense(<SyncQueuePage />)} />
-        <Route path="sync-history" element={withRouteSuspense(<SyncHistoryPage />)} />
+        <Route path="sync-queue" element={<Navigate to="/sync?tab=queue" replace />} />
+        <Route path="sync-history" element={<Navigate to="/sync?tab=history" replace />} />
         <Route path="jobs" element={withRouteSuspense(<JobsPage />)} />
         <Route path="logs" element={withRouteSuspense(<LogsPage />)} />
         <Route path="errors" element={withRouteSuspense(<ErrorsPage />)} />

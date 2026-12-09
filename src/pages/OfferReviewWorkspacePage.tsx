@@ -127,8 +127,10 @@ function deriveReviewSignals(data: any): ReviewSignal[] {
     });
   }
 
-  // 5. Unresolved Geo
-  if (offer.geo_status === 'unresolved' || (!offer.merchant_location && (!offer.geo_locations || (offer.geo_locations as any[]).length === 0))) {
+  // 5. Unresolved Geo (skip ONLINE / NATIONWIDE / SELECTED_OUTLETS — no pins expected)
+  const scopeUpper = String(offer.location_scope ?? '').toUpperCase();
+  const isUnpinnable = scopeUpper === 'ONLINE' || scopeUpper === 'NATIONWIDE' || scopeUpper === 'SELECTED_OUTLETS';
+  if (!isUnpinnable && (offer.geo_status === 'unresolved' || (!offer.merchant_location && (!offer.geo_locations || (offer.geo_locations as any[]).length === 0)))) {
     signals.push({
       type: 'warning',
       category: 'Geo Unresolved',
@@ -167,7 +169,7 @@ export default function OfferReviewWorkspacePage() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | 'approve' | 'reject' | 'sendback' | 'disable' | 'publish'>(null);
+  const [confirm, setConfirm] = useState<null | 'approve' | 'reject' | 'sendback' | 'disable' | 'publish' | 'unpublish' | 'rollback'>(null);
   const [queueNav, setQueueNav] = useState<ReviewQueueNavContext | null>(() => loadReviewQueueNav());
 
   useEffect(() => { setDraft({}); setActionError(null); }, [id]);
@@ -266,6 +268,21 @@ export default function OfferReviewWorkspacePage() {
     await runAction('publish', () => api.syncOffer(id));
   }
 
+  async function unpublish() {
+    if (!id) return;
+    await runAction('unpublish', () => api.transitionOffer(id, 'UNPUBLISH', undefined, undefined, data?.offer?.updated_at));
+  }
+
+  async function rollback() {
+    if (!id) return;
+    await runAction('rollback', () => api.rollbackOffer(id, 'Operator rollback from review workspace', data?.offer?.updated_at));
+  }
+
+  async function quickMarkScope(scope: 'ONLINE' | 'NATIONWIDE' | 'SELECTED_OUTLETS') {
+    if (!id) return;
+    await runAction(`scope-${scope}`, () => api.updateOfferLocationScope(id, { locationScope: scope, clearPins: true }));
+  }
+
   async function runConfirmed() {
     const which = confirm;
     setConfirm(null);
@@ -274,6 +291,8 @@ export default function OfferReviewWorkspacePage() {
     else if (which === 'sendback') await sendBack();
     else if (which === 'disable') await disable();
     else if (which === 'publish') await publishSync();
+    else if (which === 'unpublish') await unpublish();
+    else if (which === 'rollback') await rollback();
   }
 
   async function revalidateRules() {
@@ -401,7 +420,21 @@ export default function OfferReviewWorkspacePage() {
           <Button onClick={revalidateRules} loading={busy === 'revalidate'}>
             Revalidate rules
           </Button>
+          {status === 'PUBLISHED' && (
+            <Button onClick={() => setConfirm('unpublish')} loading={busy === 'unpublish'}>
+              Unpublish
+            </Button>
+          )}
+          <Button onClick={() => setConfirm('rollback')} loading={busy === 'rollback'}>
+            Rollback
+          </Button>
           <Button onClick={() => setConfirm('disable')} loading={busy === 'disable'}>Disable</Button>
+          <Button onClick={() => quickMarkScope('ONLINE')} loading={busy === 'scope-ONLINE'}>
+            Mark Online
+          </Button>
+          <Button onClick={() => quickMarkScope('NATIONWIDE')} loading={busy === 'scope-NATIONWIDE'}>
+            Mark Nationwide
+          </Button>
         </SpaceBetween>
       </Container>
 
@@ -700,6 +733,32 @@ export default function OfferReviewWorkspacePage() {
         ]}
         acknowledgement="I have reviewed the offer and want it visible to consumers."
         confirmLabel="Publish"
+        onConfirm={runConfirmed}
+        onDismiss={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        visible={confirm === 'unpublish'}
+        title="Unpublish this offer?"
+        summary={`Remove "${String(offer.title)}" from the live consumer API.`}
+        consequences={[
+          'Moves offer out of PUBLISHED immediately so web and mobile apps stop showing it',
+          'You can approve and publish it again later',
+        ]}
+        confirmLabel="Unpublish"
+        tone="danger"
+        onConfirm={runConfirmed}
+        onDismiss={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        visible={confirm === 'rollback'}
+        title="Rollback this offer?"
+        summary={`Revert "${String(offer.title)}" to its previous recorded state.`}
+        consequences={[
+          'Uses offer_review_history to restore the previous lifecycle state',
+          'Recorded in audit history',
+        ]}
+        confirmLabel="Rollback"
+        tone="danger"
         onConfirm={runConfirmed}
         onDismiss={() => setConfirm(null)}
       />

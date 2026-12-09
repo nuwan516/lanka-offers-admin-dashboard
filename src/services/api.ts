@@ -444,7 +444,7 @@ export interface ApiOfferReview {
 }
 
 export interface ApiBulkTransitionSummary {
-  action: 'APPROVE' | 'REJECT';
+  action: 'APPROVE' | 'REJECT' | 'UNPUBLISH' | 'DISABLE';
   requested: number;
   succeeded: number;
   failed: number;
@@ -647,9 +647,9 @@ export const api = {
   transitionOffer: (id: string, action: OfferReviewAction, reason?: string, correction?: Record<string, unknown>, expectedUpdatedAt?: string) =>
     post<{ id: string; fromStatus: string; toStatus: string }>(`/offers/${id}/transition`, { action, reason, correction, expectedUpdatedAt }),
 
-  /** Bulk APPROVE / REJECT only — never publishes. */
+  /** Bulk APPROVE / REJECT / UNPUBLISH / DISABLE — never publishes. */
   bulkTransition: (
-    action: 'APPROVE' | 'REJECT',
+    action: 'APPROVE' | 'REJECT' | 'UNPUBLISH' | 'DISABLE',
     offerIds: string[],
     reason?: string,
     expectedUpdatedAtById?: Record<string, string>,
@@ -659,6 +659,23 @@ export const api = {
       offerIds,
       reason,
       expectedUpdatedAtById,
+    }),
+
+  reconcileExpired: (dryRun = false) =>
+    post<{
+      success: boolean;
+      mode: string;
+      skippedDueToLock?: boolean;
+      message: string;
+      expiredCount: number;
+      sampleOfferIds: string[];
+    }>('/offers/reconcile-expired', { dryRun, operator: 'admin-dashboard' }),
+
+  rollbackOffer: (id: string, reason?: string, expectedUpdatedAt?: string) =>
+    post<{ outcome: string; message?: string; offerId?: string }>(`/offers/${id}/rollback`, {
+      actor: 'admin-dashboard',
+      reason,
+      expectedUpdatedAt,
     }),
 
   syncOffer: (id: string) =>
@@ -672,6 +689,12 @@ export const api = {
 
   syncRuns: (limit?: number) =>
     get<{ items: ApiSyncRun[] }>('/sync/runs', limit ? { limit } : undefined),
+
+  rollbackSyncRun: (id: string, reason?: string) =>
+    post<{ outcome: string; message?: string; rolledBackCount?: number }>(`/sync/${id}/rollback`, {
+      actor: 'admin-dashboard',
+      reason,
+    }),
 
   duplicates: (filters?: { bank?: string; classification?: string; status?: string; minimum_score?: number; limit?: number; offset?: number }) =>
     get<{ items: ApiDuplicateCandidate[] }>('/duplicates', filters as any),
@@ -882,8 +905,40 @@ export const api = {
   geoStats: () =>
     get<ApiGeoStats>('/geo/stats'),
 
-  geoBackfill: (bank?: string) =>
-    post<{ message: string; processed: number; updated: number }>('/geo/backfill', bank ? { bank } : {}),
+  geoBackfill: () =>
+    post<{ message: string; count: number; updated: number }>('/geo/backfill', {}),
+
+  geoBranches: (params?: { bank?: string; search?: string; limit?: number; offset?: number }) =>
+    get<{
+      items: Array<{
+        id: string;
+        offer_id: string;
+        bank: string;
+        offer_title: string;
+        merchant_name: string | null;
+        db_status: string;
+        location_scope: string | null;
+        branch_name: string | null;
+        branch_address: string | null;
+        lat: number;
+        lng: number;
+        updated_at: string;
+      }>;
+      total: number;
+    }>('/geo/branches', params as any),
+
+  updateOfferLocationScope: (
+    id: string,
+    body: {
+      locationScope: string;
+      merchantLocation?: string | null;
+      lat?: number | null;
+      lng?: number | null;
+      branchName?: string | null;
+      branchAddress?: string | null;
+      clearPins?: boolean;
+    }
+  ) => patch<{ id: string; location_scope: string; geo_status: string }>(`/geo/offers/${id}/scope`, body),
 
   getScheduleStatus: () =>
     get<ApiSchedulerStatus>('/schedule'),

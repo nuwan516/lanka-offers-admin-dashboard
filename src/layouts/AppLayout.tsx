@@ -20,9 +20,7 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
       { type: 'link', text: 'Review queue', href: '/review-queue' },
       { type: 'link', text: 'Offers', href: '/offers' },
       { type: 'link', text: 'Duplicates', href: '/duplicates' },
-      { type: 'link', text: 'Publish sync', href: '/sync' },
-      { type: 'link', text: 'Ready to sync', href: '/sync-queue' },
-      { type: 'link', text: 'Sync history', href: '/sync-history' },
+      { type: 'link', text: 'Publish & sync', href: '/sync' },
     ],
   },
   {
@@ -31,13 +29,11 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
       { type: 'link', text: 'Scrape runs', href: '/runs' },
       { type: 'link', text: 'Active jobs', href: '/jobs' },
       { type: 'link', text: 'Schedule', href: '/schedule' },
-      { type: 'link', text: 'Raw evidence', href: '/raw-evidence' },
     ],
   },
   {
     type: 'section', text: 'Quality & rules', items: [
       { type: 'link', text: 'Validation', href: '/validation' },
-      { type: 'link', text: 'LLM validation', href: '/llm-validation' },
       { type: 'link', text: 'Rules', href: '/rules' },
       { type: 'link', text: 'Bank parser rules', href: '/bank-parser-rules' },
     ],
@@ -45,7 +41,7 @@ const NAV_ITEMS: SideNavigationProps.Item[] = [
   {
     type: 'section', text: 'Locations & merchants', items: [
       { type: 'link', text: 'Merchants', href: '/merchants' },
-      { type: 'link', text: 'Branch coverage', href: '/branches' },
+      { type: 'link', text: 'Branches', href: '/branches' },
       { type: 'link', text: 'Geo map', href: '/geo-map' },
       { type: 'link', text: 'Unresolved locations', href: '/geo-unresolved' },
     ],

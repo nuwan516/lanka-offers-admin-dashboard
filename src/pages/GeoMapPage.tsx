@@ -131,13 +131,47 @@ function extractGeoMarkers(offers: ApiOffer[]): MapMarker[] {
 export default function GeoMapPage() {
   const navigate = useNavigate();
   const [bankFilter, setBankFilter] = useState<any>({ label: 'All banks', value: '' });
+  const [backfilling, setBackfilling] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useApi(
     () => api.offers({ bank: bankFilter.value || undefined, limit: 500 }),
     [bankFilter.value]
   );
 
-  const { data: geoStats, loading: geoStatsLoading, error: geoStatsError } = useApi(() => api.geoStats(), []);
+  const { data: geoStats, loading: geoStatsLoading, error: geoStatsError, refetch: refetchGeoStats } = useApi(() => api.geoStats(), []);
+
+  async function handleBackfill() {
+    setBackfilling(true);
+    setActionError(null);
+    setActionFeedback(null);
+    try {
+      const res = await api.geoBackfill();
+      setActionFeedback(res.message);
+      await Promise.all([refetch(), refetchGeoStats()]);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBackfilling(false);
+    }
+  }
+
+  async function handleTriggerGeocode() {
+    if (!bankFilter.value) return;
+    setGeocoding(true);
+    setActionError(null);
+    setActionFeedback(null);
+    try {
+      const res = await api.triggerGeocode(bankFilter.value);
+      setActionFeedback(res.message);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGeocoding(false);
+    }
+  }
 
   const offers = useMemo(() => data?.items ?? [], [data?.items]);
   const markers = useMemo(() => extractGeoMarkers(offers), [offers]);
@@ -160,12 +194,20 @@ export default function GeoMapPage() {
       breadcrumbs={[{ text: 'Geo map', href: '/geo-map' }]}
       actions={
         <SpaceBetween direction="horizontal" size="xs">
-          <Button onClick={refetch}>Refresh</Button>
+          <Button onClick={() => { refetch(); refetchGeoStats(); }}>Refresh</Button>
+          <Button onClick={handleBackfill} loading={backfilling}>Backfill PostGIS</Button>
+          {bankFilter.value && (
+            <Button onClick={handleTriggerGeocode} loading={geocoding}>
+              Geocode {String(bankFilter.value).toUpperCase()}
+            </Button>
+          )}
           <Button onClick={() => navigate('/geo-unresolved')}>Unresolved</Button>
         </SpaceBetween>
       }
       error={error}
     >
+      {actionFeedback && <Alert type="success" dismissible onDismiss={() => setActionFeedback(null)}>{actionFeedback}</Alert>}
+      {actionError && <Alert type="error" dismissible onDismiss={() => setActionError(null)}>{actionError}</Alert>}
       <Select
         selectedOption={bankFilter}
         onChange={e => setBankFilter(e.detail.selectedOption)}
