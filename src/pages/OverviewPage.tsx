@@ -176,7 +176,7 @@ export default function OverviewPage() {
         <Container header={
           <Header
             variant="h2"
-            description="PostGIS spatial coverage (real coords only — ONLINE/NATIONWIDE without pins are expected)"
+            description="Map pin coverage for published offers"
             actions={<Button variant="link" onClick={() => navigate('/geo-unresolved')}>Unresolved queue</Button>}
           >
             Geo Coverage
@@ -184,47 +184,36 @@ export default function OverviewPage() {
         }>
           {geoStatsError && (
             <Alert type="warning" header="Geo statistics unavailable">
-              {geoStatsError}. If this mentions a missing table, run <code>npm run migrate</code> in admin/api.
+              {geoStatsError}
             </Alert>
           )}
           {geoStatsLoading ? <Spinner /> : geoStats ? (
-            <SpaceBetween size="m">
-              <ColumnLayout columns={2} variant="text-grid">
-                <div>
-                  <Box variant="awsui-key-label">Published offers</Box>
-                  <Box variant="awsui-value-large">{geoStats.totalOffers}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">With geometry</Box>
-                  <StatusIndicator type="success">{geoStats.offersWithGeom ?? 0}</StatusIndicator>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Coverage</Box>
-                  <Box variant="awsui-value-large">{Number(geoStats.coveragePercent ?? 0).toFixed(1)}%</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Without geometry</Box>
-                  <StatusIndicator type={(geoStats.offersWithoutGeom ?? 0) > 0 ? 'warning' : 'success'}>
-                    {geoStats.offersWithoutGeom ?? 0}
-                  </StatusIndicator>
-                </div>
-              </ColumnLayout>
-              {geoStats.byLocationScope && geoStats.byLocationScope.length > 0 && (
-                <Box color="text-body-secondary" fontSize="body-s">
-                  Scope mix:{' '}
-                  {geoStats.byLocationScope
-                    .slice(0, 5)
-                    .map((s) => `${s.scope} ${s.count} (${s.withGeom} pinned)`)
-                    .join(' · ')}
-                </Box>
-              )}
-            </SpaceBetween>
+            <ColumnLayout columns={2} variant="text-grid">
+              <div>
+                <Box variant="awsui-key-label">Published offers</Box>
+                <Box variant="awsui-value-large">{geoStats.totalOffers}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">With map pin</Box>
+                <StatusIndicator type="success">{geoStats.offersWithGeom ?? 0}</StatusIndicator>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Coverage</Box>
+                <Box variant="awsui-value-large">{Number(geoStats.coveragePercent ?? 0).toFixed(1)}%</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Without map pin</Box>
+                <StatusIndicator type={(geoStats.offersWithoutGeom ?? 0) > 0 ? 'warning' : 'success'}>
+                  {geoStats.offersWithoutGeom ?? 0}
+                </StatusIndicator>
+              </div>
+            </ColumnLayout>
           ) : (
             <Box color="text-body-secondary">Unable to load geo statistics</Box>
           )}
         </Container>
 
-        <Container header={<Header variant="h2" description="Deterministic same-bank candidate matcher">Duplicate Detection</Header>}>
+        <Container header={<Header variant="h2" description="Possible duplicate offers within each bank">Duplicate Detection</Header>}>
           <ColumnLayout columns={3} variant="text-grid">
             <div>
               <Box variant="awsui-key-label">Pending review</Box>

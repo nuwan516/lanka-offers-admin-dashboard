@@ -82,12 +82,12 @@ const TYPE_FILTER_OPTIONS = [
 ];
 
 const SCOPE_OPTIONS = [
-  { label: 'ONLINE (website / app only — clears pins)', value: 'ONLINE' },
-  { label: 'NATIONWIDE (all Sri Lanka outlets — clears pins)', value: 'NATIONWIDE' },
-  { label: 'SELECTED_OUTLETS (participating only — clears pins)', value: 'SELECTED_OUTLETS' },
-  { label: 'DISTRICT_REGION (city/district area)', value: 'DISTRICT_REGION' },
-  { label: 'EXPLICIT_BRANCH (specific verified branch)', value: 'EXPLICIT_BRANCH' },
-  { label: 'UNRESOLVED (location unknown — clears pins)', value: 'UNRESOLVED' },
+  { label: 'Online only (clears map pins)', value: 'ONLINE' },
+  { label: 'Nationwide / all outlets (clears map pins)', value: 'NATIONWIDE' },
+  { label: 'Selected outlets only (clears map pins)', value: 'SELECTED_OUTLETS' },
+  { label: 'District or region', value: 'DISTRICT_REGION' },
+  { label: 'Specific branch (verified pin)', value: 'EXPLICIT_BRANCH' },
+  { label: 'Unresolved (location unknown — clears map pins)', value: 'UNRESOLVED' },
 ];
 
 export default function GeoUnresolvedPage() {
@@ -217,7 +217,7 @@ export default function GeoUnresolvedPage() {
   return (
     <PageLayout
       title="Unresolved Geographic Locations"
-      description="Resolve offers with geo_status unresolved or quota_blocked — mark ONLINE/NATIONWIDE/SELECTED_OUTLETS or set a verified pin"
+      description="Offers missing a verified map location — mark as online/nationwide or set a verified pin"
       counter={loading ? undefined : `(${unresolvedOffers.length})`}
       breadcrumbs={[
         { text: 'Geo map', href: '/geo-map' },
@@ -226,7 +226,7 @@ export default function GeoUnresolvedPage() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button onClick={refetch}>Refresh</Button>
-          <Button onClick={handleBackfill} loading={backfilling}>Backfill PostGIS</Button>
+          <Button onClick={handleBackfill} loading={backfilling}>Sync map pins</Button>
           <Button onClick={() => navigate('/geo-map')}>Open Geo Map</Button>
         </SpaceBetween>
       }
