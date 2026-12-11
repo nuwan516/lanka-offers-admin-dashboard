@@ -25,14 +25,16 @@ const PLACEMENTS = [
 ];
 
 const BANNER_TYPES = [
-  { label: 'Promotional (image + CTA)', value: 'PROMOTIONAL' },
-  { label: 'Featured offers (dynamic)', value: 'FEATURED_OFFERS' },
+  { label: 'Promotional (full image + text + CTA)', value: 'PROMOTIONAL' },
+  { label: 'Featured offers slider (dynamic or manual)', value: 'FEATURED_OFFERS' },
+  { label: 'Mixed (promo slide first, then featured offers)', value: 'MIXED' },
 ];
 
 const FEATURED_MODES = [
   { label: 'Manual pick (offer IDs)', value: 'MANUAL' },
   { label: 'Highest discount', value: 'HIGHEST_DISCOUNT' },
   { label: 'Recently published', value: 'RECENTLY_PUBLISHED' },
+  { label: 'Nearby offers (by user location)', value: 'NEARBY' },
 ];
 
 const emptyForm = {
@@ -52,6 +54,8 @@ const emptyForm = {
   featuredMode: 'HIGHEST_DISCOUNT' as ApiFeaturedMode,
   featuredOfferIds: '',
   featuredLimit: '5',
+  backgroundColor: '',
+  textColor: '',
 };
 
 function parseOfferIds(raw: string): string[] {
@@ -98,6 +102,8 @@ export default function BannersPage() {
       featuredMode: banner.featuredMode ?? 'HIGHEST_DISCOUNT',
       featuredOfferIds: (banner.featuredOfferIds ?? []).join('\n'),
       featuredLimit: String(banner.featuredLimit ?? 5),
+      backgroundColor: banner.backgroundColor ?? '',
+      textColor: banner.textColor ?? '',
     });
     setFormError(null);
     setModalOpen(true);
@@ -120,8 +126,8 @@ export default function BannersPage() {
     setSaving(true);
     setFormError(null);
     try {
-      const isFeatured = form.bannerType === 'FEATURED_OFFERS';
-      const featuredOfferIds = isFeatured && form.featuredMode === 'MANUAL'
+      const hasFeatured = form.bannerType === 'FEATURED_OFFERS' || form.bannerType === 'MIXED';
+      const featuredOfferIds = hasFeatured && form.featuredMode === 'MANUAL'
         ? parseOfferIds(form.featuredOfferIds)
         : [];
       const payload = {
@@ -138,12 +144,14 @@ export default function BannersPage() {
         targetAudience: form.targetAudience.trim() || null,
         bannerType: form.bannerType,
         badgeText: form.badgeText.trim() || null,
-        featuredMode: isFeatured ? form.featuredMode : null,
+        featuredMode: hasFeatured ? form.featuredMode : null,
         featuredOfferIds,
         featuredLimit: Math.min(5, Math.max(1, parseInt(form.featuredLimit, 10) || 5)),
+        backgroundColor: form.backgroundColor.trim() || null,
+        textColor: form.textColor.trim() || null,
       };
       if (!payload.title) throw new Error('Title is required');
-      if (isFeatured && !payload.featuredMode) throw new Error('Featured mode is required');
+      if (hasFeatured && !payload.featuredMode) throw new Error('Featured mode is required');
       if (editing) await api.updateBanner(editing.id, payload);
       else await api.createBanner(payload);
       setModalOpen(false);
@@ -297,9 +305,32 @@ export default function BannersPage() {
               }
             />
           </FormField>
-          {form.bannerType === 'FEATURED_OFFERS' ? (
+          {(form.bannerType === 'PROMOTIONAL' || form.bannerType === 'MIXED') && (
+            <FormField label="Image URL" description="Upload a hero image or paste an absolute URL">
+              <SpaceBetween size="xs">
+                <Input
+                  value={form.imageUrl}
+                  onChange={(e) => setForm({ ...form, imageUrl: e.detail.value })}
+                />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => void onUpload(e.target.files?.[0])}
+                />
+                {uploading && <Box>Uploading…</Box>}
+                {form.imageUrl && (
+                  <img
+                    src={form.imageUrl}
+                    alt="Preview"
+                    style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8 }}
+                  />
+                )}
+              </SpaceBetween>
+            </FormField>
+          )}
+          {(form.bannerType === 'FEATURED_OFFERS' || form.bannerType === 'MIXED') && (
             <>
-              <FormField label="Featured mode" description="How offers are picked for this slide group">
+              <FormField label="Featured mode" description="How offers are selected for offer slides">
                 <Select
                   selectedOption={modeOption}
                   options={FEATURED_MODES}
@@ -312,7 +343,7 @@ export default function BannersPage() {
                   }
                 />
               </FormField>
-              <FormField label="Featured limit (1–5)">
+              <FormField label="Featured offer limit (1–5)">
                 <Input
                   value={form.featuredLimit}
                   onChange={(e) => setForm({ ...form, featuredLimit: e.detail.value })}
@@ -331,28 +362,6 @@ export default function BannersPage() {
                 </FormField>
               ) : null}
             </>
-          ) : (
-            <FormField label="Image URL" description="Upload to Firebase Storage or paste an absolute URL">
-              <SpaceBetween size="xs">
-                <Input
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.detail.value })}
-                />
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(e) => void onUpload(e.target.files?.[0])}
-                />
-                {uploading && <Box>Uploading…</Box>}
-                {form.imageUrl && (
-                  <img
-                    src={form.imageUrl}
-                    alt="Preview"
-                    style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 8 }}
-                  />
-                )}
-              </SpaceBetween>
-            </FormField>
           )}
           <FormField label="Badge text" description="Optional short pill (e.g. Up to 70% OFF)">
             <Input
@@ -385,13 +394,51 @@ export default function BannersPage() {
               style={{ width: '100%', padding: '6px 8px', boxSizing: 'border-box' }}
             />
           </FormField>
+          <FormField label="Background color (optional)" description="Hex color e.g. #8f0a22 (leave empty for default brand gradient)">
+            <SpaceBetween direction="horizontal" size="xs">
+              <input
+                type="color"
+                value={/^#[0-9a-fA-F]{6}$/.test(form.backgroundColor) ? form.backgroundColor : '#8f0a22'}
+                onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
+                style={{ width: 40, height: 32, padding: 2, borderRadius: 4, border: '1px solid #ccc' }}
+              />
+              <Input
+                value={form.backgroundColor}
+                placeholder="#8f0a22"
+                onChange={(e) => setForm({ ...form, backgroundColor: e.detail.value })}
+              />
+              {form.backgroundColor && (
+                <Button onClick={() => setForm({ ...form, backgroundColor: '' })}>Clear</Button>
+              )}
+            </SpaceBetween>
+          </FormField>
+          <FormField label="Text color (optional)" description="Hex color e.g. #ffffff (leave empty for default white)">
+            <SpaceBetween direction="horizontal" size="xs">
+              <input
+                type="color"
+                value={/^#[0-9a-fA-F]{6}$/.test(form.textColor) ? form.textColor : '#ffffff'}
+                onChange={(e) => setForm({ ...form, textColor: e.target.value })}
+                style={{ width: 40, height: 32, padding: 2, borderRadius: 4, border: '1px solid #ccc' }}
+              />
+              <Input
+                value={form.textColor}
+                placeholder="#ffffff"
+                onChange={(e) => setForm({ ...form, textColor: e.detail.value })}
+              />
+              {form.textColor && (
+                <Button onClick={() => setForm({ ...form, textColor: '' })}>Clear</Button>
+              )}
+            </SpaceBetween>
+          </FormField>
           <Toggle
             checked={form.isActive}
             onChange={(e) => setForm({ ...form, isActive: e.detail.checked })}
           >
             Active
           </Toggle>
-          {(form.placement === 'homepage-hero' || form.bannerType === 'FEATURED_OFFERS') && (
+          {(form.placement === 'homepage-hero' ||
+            form.bannerType === 'FEATURED_OFFERS' ||
+            form.bannerType === 'MIXED') && (
             <BannerHeroPreview
               bannerType={form.bannerType}
               title={form.title}
@@ -402,6 +449,8 @@ export default function BannersPage() {
               featuredMode={form.featuredMode}
               featuredLimit={form.featuredLimit}
               featuredOfferIds={form.featuredOfferIds}
+              backgroundColor={form.backgroundColor}
+              textColor={form.textColor}
             />
           )}
         </SpaceBetween>

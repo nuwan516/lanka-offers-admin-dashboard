@@ -1063,8 +1063,8 @@ export interface ApiBankLogo {
   logo_storage_key: string | null;
 }
 
-export type ApiBannerType = 'PROMOTIONAL' | 'FEATURED_OFFERS';
-export type ApiFeaturedMode = 'MANUAL' | 'HIGHEST_DISCOUNT' | 'RECENTLY_PUBLISHED';
+export type ApiBannerType = 'PROMOTIONAL' | 'FEATURED_OFFERS' | 'MIXED';
+export type ApiFeaturedMode = 'MANUAL' | 'HIGHEST_DISCOUNT' | 'RECENTLY_PUBLISHED' | 'NEARBY';
 
 export interface ApiBanner {
   id: string;
@@ -1084,6 +1084,8 @@ export interface ApiBanner {
   featuredMode: ApiFeaturedMode | null;
   featuredOfferIds: string[];
   featuredLimit: number;
+  backgroundColor?: string | null;
+  textColor?: string | null;
   createdAt: string;
   updatedAt: string;
 }
