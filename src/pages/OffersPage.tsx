@@ -286,6 +286,13 @@ export default function OffersPage() {
             counter={`(${total})`}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
+                <Button
+                  disabled={selected.length !== 1 || bulkBusy}
+                  iconName="notification"
+                  onClick={() => navigate(`/notifications?offerId=${selected[0].id}`)}
+                >
+                  Send notification
+                </Button>
                 <Button disabled={selected.length === 0 || bulkBusy} onClick={() => setBulkConfirm('APPROVE')}>
                   Approve ({selected.length})
                 </Button>
